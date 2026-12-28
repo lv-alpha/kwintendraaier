@@ -110,7 +110,7 @@ De kleuren in het paneel sluiten aan bij de cirkel. Onder elk akkoord staat de f
 Van buiten naar binnen zie je majeur, mineur en verminderd. In het midden staat het label van de plaat met de toonsoort en de voortekens op een notenbalk.
 
 - **Tik een akkoord aan dat bij de toonsoort hoort:** het klinkt.
-- **Tik een majeur- of mineurakkoord aan dat er niet bij hoort:** dat wordt de nieuwe toonsoort.
+- **Tik een majeur- of mineurakkoord aan dat er niet bij hoort:** dat wordt de nieuwe toonsoort, behalve als je onder Begeleiding een schema aan het aantikken bent.
 - **Tik een verminderd akkoord aan:** het klinkt, de toonsoort blijft staan.
 
 Onder de cirkel staan deze knoppen:
@@ -190,24 +190,36 @@ Elk schema heeft een eigen versie voor majeur en voor mineur en past zich aan de
 
 </details>
 
-#### Kant-en-klaar of je eigen liedje
-
-Boven het schema kies je tussen twee werkplekken. Ze staan los van elkaar, dus wisselen kost je niets.
+#### Drie manieren om een schema te kiezen
 
 | Keuze | Waarvoor |
 | --- | --- |
 | **Kant-en-klaar** | De 20 schema's, **Verras me** en eigen varianten daarop |
-| **Mijn liedje** | Vrij de akkoorden van een bestaand liedje overnemen en meespelen |
+| **Aantikken** | Akkoorden aanwijzen op de cirkel of met knoppen, die samen een schema vormen |
+| **Typen** | De akkoorden van een liedje typen of plakken |
+
+Elke keuze bewaart zijn eigen schema. Je kunt dus wisselen zonder iets kwijt te raken.
 
 #### Het schema lezen
 
 Het schema is een leadsheet. Elk vak tussen twee maatstrepen is een maat. Een akkoord is zo breed als het duurt, en de stippen eronder zijn de tellen.
 
-#### Een liedje overnemen
+#### Aantikken
+
+![Een schema opbouwen door akkoorden aan te tikken](docs/afbeeldingen/aantikken.png)
+
+1. Kies **Akkoorden per maat**: 1 tot 4. In een driekwartsmaat is dat maximaal 3, in 6/8 maximaal 2.
+2. Tik akkoorden aan op de cirkel, of gebruik de knoppen eronder. Elk akkoord schuift achteraan in het schema. Gestippelde vakken laten zien wat er nog open is.
+3. Je mag het aantal per maat tussendoor wijzigen. Dat geldt voor de maten die nog komen, en maten die al vol zijn blijven zoals ze waren.
+4. **Wis laatste** haalt het laatste akkoord weg, **Herhaal laatste maat** zet die maat er nog een keer achter.
+
+Zolang Aantikken open staat, kiest een tik op de cirkel dus een akkoord en geen toonsoort. De toonsoort kies je dan met **Toonsoort van het schema**. Op de telefoon blijft de cirkel boven in beeld.
+
+#### Een liedje typen
 
 ![Een eigen liedje als leadsheet, met een gekozen maat](docs/afbeeldingen/mijn-liedje.png)
 
-De snelste manier is typen of plakken onder **Mijn liedje**:
+Een heel liedje neem je het snelst over onder **Typen**:
 
 ```text
 [Couplet]
@@ -227,13 +239,13 @@ De snelste manier is typen of plakken onder **Mijn liedje**:
 
 Zonder maatstrepen krijgt elk akkoord een hele maat. Tekstregels worden overgeslagen. Akkoorden die de band niet kent, zoals `G13`, worden vereenvoudigd en dat wordt gemeld. Een basnoot achter een schuine streep, zoals in `D/F#`, vervalt.
 
-De app schat de toonsoort. Klopt die niet, kies dan een andere bij **Toonsoort van het liedje**. De akkoorden blijven dan hetzelfde. Draai je daarna aan de cirkel, dan transponeert het hele liedje.
+De app schat de toonsoort. Klopt die niet, kies dan een andere bij **Toonsoort van het schema**. De akkoorden blijven dan hetzelfde. Met **Halve toon lager** en **Halve toon hoger** transponeer je het hele schema.
 
 #### Een maat bewerken
 
 1. Tik een akkoord aan.
 2. Kies de **verdeling van deze maat**, bijvoorbeeld 4, 2 + 2 of 3 + 1 tellen. Die keuze geldt alleen voor deze maat.
-3. Kies een akkoord dat in de toonsoort past, of kies vrij een grondtoon en een soort. Typen kan ook, bijvoorbeeld `F#m7` of `Bes`, net als **Neem op van cirkel**.
+3. Kies een akkoord dat in de toonsoort past, of kies vrij een grondtoon en een soort. Typen kan ook, bijvoorbeeld `F#m7` of `Bes`.
 4. Ga met **Volgende** naar het volgende akkoord. Aan het eind komt er vanzelf een maat bij.
 5. Voeg maten toe, dupliceer, verplaats of verwijder ze. **Ongedaan maken** herstelt een fout.
 
@@ -384,7 +396,7 @@ De knop **Uitleg** bovenaan opent een handleiding met veertien korte hoofdstukke
 
 **Bij het instuderen van een nummer**
 
-1. Plak de akkoorden onder **Mijn liedje**.
+1. Plak de akkoorden onder **Typen**, of wijs ze aan onder **Aantikken**.
 2. Kies het lastigste deel bij **Speel** en zet het tempo lager.
 3. Laat het tempo met **Versnellen per ronde** langzaam oplopen.
 4. Demp het instrument dat je zelf speelt.

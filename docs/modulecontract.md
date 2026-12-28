@@ -17,7 +17,7 @@ mount(el) (tab "Begeleiding"), start(), stop(), playing (getter), chords (huidig
 el is een lege .stackv onder een al getoonde titel en korte zin (herhaal die niet). Tikken op de cirkel overnemen: QC.wheel.capture(fn). cleanup moet alle timers, rAF, listeners (QC.on geeft een off-functie) en eigen audionodes stoppen; main roept daarna audio.stopAll() en wheel.reset() aan. Elke functie: zinvolle beginstand meteen zichtbaar, gebruikt de cirkel zichtbaar, klinkt, en is muziektheoretisch correct.
 
 ## Schema's in QC.band
-Een schema is een rij akkoorden {s, l, q, d, h}: s halve tonen en l letterstappen vanaf de grondtoon, q de soort, d het deel van de maat (per maat samen 1), h de naam van het deel dat daar begint. Een liedje (S.src 'song') staat altijd ten opzichte van de majeurtoon van de positie op de cirkel. setChords() geeft elk akkoord een hele maat en vult altijd de kant-en-klare werkplek, nooit het liedje.
+Een schema is een rij akkoorden {s, l, q, d, h}: s halve tonen en l letterstappen vanaf de grondtoon, q de soort, d het deel van de maat (per maat samen 1), h de naam van het deel dat daar begint. Er zijn drie werkplekken: std (kant-en-klaar), tap (aantikken) en song (typen). De laatste twee staan altijd ten opzichte van de majeurtoon van de positie op de cirkel. Bij aantikken neemt de band de cirkel over (QC.wheel.capture) zolang het tabblad open is; main.js meldt een tabwissel met het event 'tab'. setChords() geeft elk akkoord een hele maat en vult altijd de kant-en-klare werkplek, nooit de andere twee.
 
 ## QC.uitleg (uitleg.js)
 mount(el), hide(). QC.showTab('uitleg') opent de uitleg.

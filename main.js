@@ -16,7 +16,7 @@ $('turn').onclick = e => { const b = e.target.closest('button'); if (!b) return;
 // tabs
 const T = [['toon', 'Toonsoort'], ['band', 'Begeleiding'], ['klank', 'Klank'], ['fn', 'Functies']];
 $('tabs').innerHTML = T.map(([k, n]) => `<button role="tab" id="t-${k}" aria-controls="p-${k}">${n}</button>`).join('');
-const show = QC.showTab = k => { tab = k; QC.save('tab', k); for (const [x] of T) { $('p-' + x).hidden = x !== k; $('t-' + x).setAttribute('aria-selected', x === k); } const u = k === 'uitleg'; $('p-uitleg').hidden = !u; $('help').setAttribute('aria-expanded', u); $('help').classList.toggle('on', u); document.body.classList.toggle('uitleg', u); if (!u) QC.uitleg.hide(); if (k !== 'fn' && openFn) close(); };
+const show = QC.showTab = k => { tab = k; QC.save('tab', k); for (const [x] of T) { $('p-' + x).hidden = x !== k; $('t-' + x).setAttribute('aria-selected', x === k); } const u = k === 'uitleg'; $('p-uitleg').hidden = !u; $('help').setAttribute('aria-expanded', u); $('help').classList.toggle('on', u); document.body.classList.toggle('uitleg', u); if (!u) QC.uitleg.hide(); if (k !== 'fn' && openFn) close(); QC.emit('tab', k); };
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) show(b.id.slice(2)); };
 // toonsoortpaneel
 const FN = { T: 'rust', S: 'beweging', D: 'spanning' };
@@ -45,6 +45,6 @@ const open = QC.openFn = id => { if (openFn) close(); const f = QC.fns.find(x =>
   try { cleanup = f.open($('fnc')); } catch (e) { console.error(e); $('fnc').textContent = 'Deze functie kon niet starten. Kies een andere.'; }
   if (matchMedia('(max-width:860px)').matches) $('stage').scrollIntoView({ block: 'start' }); };
 $('p-fn').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.g) { filt = b.dataset.g; list(); } else if (b.dataset.f) open(b.dataset.f); else if (b.id === 'fnb') { close(); if (matchMedia('(max-width:860px)').matches) $('side').scrollIntoView({ block: 'start' }); } else if (b.id === 'fnr') open(QC.fns[Math.random() * QC.fns.length | 0].id); else if (b.id === 'fnn') open(QC.fns[(QC.fns.findIndex(f => f.id === openFn) + 1) % QC.fns.length].id); };
-addEventListener('keydown', e => { if (e.target.closest('input,select,textarea,[role=button],#p-fn') || QC.wheel.captured) return; if (e.key === 'ArrowRight') QC.setKey(QC.state.key + 1); else if (e.key === 'ArrowLeft') QC.setKey(QC.state.key - 1); else if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); QC.band.playing ? QC.band.stop() : QC.band.start(); } });
+addEventListener('keydown', e => { if (e.target.closest('input,select,textarea,[role=button],#p-fn') || (QC.wheel.captured && tab !== 'band')) return; if (e.key === 'ArrowRight') QC.setKey(QC.state.key + 1); else if (e.key === 'ArrowLeft') QC.setKey(QC.state.key - 1); else if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); QC.band.playing ? QC.band.stop() : QC.band.start(); } });
 QC.uitleg.mount($('p-uitleg')); QC.band.mount($('p-band')); A.mount($('p-klank')); turn(); toon(); list(); show(tab); QC.on('state', () => { turn(); toon(); });
 }
