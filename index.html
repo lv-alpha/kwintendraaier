@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<title>De Kwintendraaier</title>
+<meta name="claude:search" content="Een interactieve kwintencirkel in het Nederlands, vormgegeven als een kleurige langspeelplaat op een geel veld. Je tikt toonsoorten en akkoorden aan, hoort ze klinken, laat een begeleidingsband meespelen in elke toonsoort en opent tientallen speelse hulpjes, spelletjes en oefeningen. Ook bekend als circle of fifths, akkoordenwiel of backing track-maker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/big-shoulders-display@6.0.0/latin-900.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/instrument-sans@6.0.0/latin-400.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/instrument-sans@6.0.0/latin-600.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/instrument-sans@6.0.0/latin-700.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-music@6.0.0/400.css">
+<style>
+/* Ontwerp: een lp op een jazzhoes. Okergeel veld, zwart vinyl, twaalf vlakke toonsoortkleuren, vermiljoen label. */
+:root{color-scheme:light dark;--bg:light-dark(#f8bd2a,#1d1509);--ink:light-dark(#19130c,#fff1cf);--panel:light-dark(#fff8e4,#2c2110);--soft:light-dark(#f7e6b4,#3d2f18);--line:light-dark(#19130c,#6b5630);--mut:light-dark(#5f4e2e,#cdb88a);--red:light-dark(#cf2e1b,#ff6a4d);--onred:light-dark(#fff,#1d0a05);--vinyl:#17120d;--disp:'Big Shoulders Display',Impact,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Instrument Sans',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--disp);font-weight:900;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:38px}h3{font-size:24px}p{margin:0 0 10px;max-width:68ch}
+button,select,input,textarea{font:inherit;font-size:16px;color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* bouwstenen voor alle modules */
+.btn{min-height:44px;padding:8px 16px;border:2px solid var(--line);border-radius:6px;background:var(--panel);font-weight:600;cursor:pointer;line-height:1.2}
+.btn:hover{background:var(--soft)}.btn:active{transform:translateY(1px)}.btn:disabled{opacity:.45;cursor:default}
+.btn.pri{background:var(--red);border-color:var(--red);color:var(--onred)}.btn[aria-pressed=true],.btn.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+select,input[type=text],input[type=number],input[type=date],textarea{min-height:44px;padding:8px 12px;border:2px solid var(--line);border-radius:6px;background:var(--panel);max-width:100%;width:100%}
+input[type=range]{width:100%;height:32px;accent-color:var(--red);cursor:pointer}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--red)}
+label{display:grid;gap:4px;font-size:14px;font-weight:600}label.inl{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.stackv{display:grid;gap:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+.box{background:var(--soft);border-radius:8px;padding:14px}.mut{color:var(--mut);font-size:14px}.big{font:900 44px/1.05 var(--disp)}.ok{color:light-dark(#1b6b3a,#7fd69a);font-weight:700}.err{color:var(--red);font-weight:700}
+.scroll{overflow-x:auto}
+</style></head><body>
+<style>
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding:18px max(3vw,16px) 6px;max-width:1360px;margin:auto}
+h1{font-size:clamp(32px,4.4vw,52px)}
+#bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#bar select{width:auto;max-width:180px}#bar label.inl{gap:8px;font-size:14px}#bar input{width:110px}
+main{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:28px;padding:8px max(3vw,16px) 40px;max-width:1360px;margin:auto;align-items:start}
+#stage{position:sticky;top:8px;display:grid;gap:10px;justify-items:center}
+#wheel{width:100%;max-width:min(720px,calc(100vh - 150px));min-height:0;display:block;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#wheel .seg{cursor:pointer}#wheel .seg path{transition:fill .25s,opacity .25s}#wheel .seg:hover path{filter:brightness(1.12)}#wheel .seg:focus{outline:none}#wheel .seg:focus-visible path{stroke:#fff;stroke-width:8}
+#wheel text{font-family:var(--disp);font-weight:900;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+#side{background:var(--panel);border-radius:12px;padding:clamp(14px,2vw,26px);min-height:min(720px,80vh)}
+#tabs{display:flex;gap:4px;margin:0 0 20px;border-bottom:3px solid var(--line)}
+#tabs button{flex:1 1 auto;min-height:46px;padding:6px 4px;border:0;border-radius:6px 6px 0 0;background:none;font-weight:600;cursor:pointer}#tabs button[aria-selected=true]{background:var(--line);color:light-dark(var(--panel),var(--ink))}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);gap:14px}#stage{position:static}#wheel{max-width:560px}}
+@media(max-width:860px){body.fnopen #turn{display:none}body.fnopen #wheel{max-width:min(560px,58vh)}}@media(max-width:480px){#side h2{font-size:clamp(28px,8.6vw,38px)}#tabs button{font-size:14px;padding-inline:3px}#side{margin-inline:-8px}}
+</style>
+<header><h1>De Kwintendraaier</h1><div id="bar"></div></header>
+<main>
+<section id="stage" aria-label="Kwintencirkel"><svg id="wheel" viewBox="-512 -512 1024 1024" role="group" aria-label="Kwintencirkel met majeur, mineur en verminderde akkoorden"></svg><div class="row" id="turn" style="justify-content:center"></div></section>
+<section id="side"><div id="tabs" role="tablist"></div><div id="p-toon" role="tabpanel"></div><div id="p-band" role="tabpanel" hidden></div><div id="p-klank" role="tabpanel" hidden></div><div id="p-fn" role="tabpanel" hidden></div></section>
+</main>
+<script src="core.js"></script><script src="audio.js"></script><script src="band.js"></script><script src="fn-a.js"></script><script src="fn-b.js"></script><script src="main.js"></script>
+</body></html>
