@@ -2,6 +2,8 @@
 
 **Een interactieve kwintencirkel in de vorm van een langspeelplaat, met een begeleidingsband, echte opnames en 36 gekke functies.**
 
+**[Open de Kwintendraaier in je browser](https://lv-alpha.github.io/kwintendraaier/)**
+
 ![De Kwintendraaier in lichte weergave, met de kwintencirkel links en het paneel van C groot rechts](docs/afbeeldingen/overzicht-licht.png)
 
 De Kwintendraaier laat je toonsoorten zien, horen en gebruiken. Tik een vak aan en je hoort het akkoord. Kies een toonsoort en de akkoorden die erbij horen lichten op. Zet de band aan en je kunt meteen meespelen. Voor wie dan nog niet genoeg heeft, loopt er een kat over de cirkel.
@@ -68,14 +70,16 @@ Dubbelklikken op `index.html` kan ook, maar dan laden de opnames niet. Je hoort 
 
 ## Online zetten met GitHub Pages
 
-De bestanden staan in de hoofdmap, dus Pages kan ze zonder bouwstap tonen.
+De site staat op <https://lv-alpha.github.io/kwintendraaier/> en komt rechtstreeks uit de hoofdmap van de branch `main`. Een wijziging op `main` staat er meestal na een paar minuten op, zonder bouwstap.
 
-1. Open in deze repository **Settings** en daarna **Pages**.
+Zo zet je een eigen kopie online:
+
+1. Maak een fork en open daarin **Settings** en daarna **Pages**.
 2. Kies bij **Source** voor **Deploy from a branch**.
 3. Kies de branch `main` en de map `/ (root)`, en sla op.
-4. Wacht even. Het adres wordt `https://lv-alpha.github.io/kwintendraaier/`.
+4. Het adres wordt `https://jouwnaam.github.io/kwintendraaier/`.
 
-Bij een privérepository hangt het van je GitHub-abonnement af of Pages beschikbaar is. Let op: een Pages-site is doorgaans openbaar, ook als de repository privé is.
+Met een gratis GitHub-account moet de repository daarvoor openbaar zijn.
 
 Een andere webhost kan ook. Zet `index.html`, de zes `.js`-bestanden en de map `samples` bij elkaar in dezelfde map.
 
