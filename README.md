@@ -22,6 +22,7 @@ De site is gewone HTML, CSS en JavaScript. Er is geen framework, geen bouwstap, 
   - [Tabblad Begeleiding](#tabblad-begeleiding)
   - [Tabblad Klank](#tabblad-klank)
   - [Tabblad Functies](#tabblad-functies)
+  - [Ingebouwde uitleg](#ingebouwde-uitleg)
   - [Sneltoetsen](#sneltoetsen)
 - [Alle 36 functies](#alle-36-functies)
 - [Ideeën voor gebruik](#ideeën-voor-gebruik)
@@ -38,7 +39,8 @@ De site is gewone HTML, CSS en JavaScript. Er is geen framework, geen bouwstap, 
 | Onderdeel | In het kort |
 | --- | --- |
 | Kwintencirkel | 12 majeur-, 12 mineur- en 12 verminderde akkoorden, allemaal aan te tikken, met trappen en voortekens |
-| Begeleiding | 15 stijlen, 20 akkoordenschema's in majeur en mineur, eigen schema's, mixer en oefenstand |
+| Begeleiding | 15 stijlen, 20 akkoordenschema's in majeur en mineur, je eigen liedjes, mixer en oefenstand |
+| Uitleg | Ingebouwde handleiding bij de kwintencirkel, met voorbeelden die op de cirkel oplichten en klinken |
 | Klank | 15 instrumenten, bespeelbaar klavier, bourdon, galm, kamertoon en 5 stemmingen |
 | Functies | 36 spelletjes, hulpmiddelen en experimenten in 6 groepen |
 | Weergave | Telefoon, tablet en computer, licht en donker |
@@ -81,7 +83,7 @@ Zo zet je een eigen kopie online:
 
 Met een gratis GitHub-account moet de repository daarvoor openbaar zijn.
 
-Een andere webhost kan ook. Zet `index.html`, de zes `.js`-bestanden en de map `samples` bij elkaar in dezelfde map.
+Een andere webhost kan ook. Zet `index.html`, de zeven `.js`-bestanden en de map `samples` bij elkaar in dezelfde map.
 
 ## De kwintencirkel in het kort
 
@@ -125,7 +127,7 @@ Onder de cirkel staan deze knoppen:
 
 Hier zie je alles over de gekozen toonsoort:
 
-- de toonladder als aan te tikken tonen
+- de toonladder als aan te tikken tonen, van grondtoon tot en met het octaaf
 - de zeven akkoorden met trap, kleur en functie, als drieklank of met septiem
 - knoppen om de ladder of een cadens te horen
 - de buren: een kwint hoger, een kwint lager, de toonsoort met dezelfde voortekens en die met dezelfde grondtoon
@@ -188,14 +190,56 @@ Elk schema heeft een eigen versie voor majeur en voor mineur en past zich aan de
 
 </details>
 
-#### Een eigen schema maken
+#### Kant-en-klaar of je eigen liedje
 
-1. Tik een maat aan om die te kiezen.
-2. Kies een ander akkoord met de knoppen, typ het zelf (bijvoorbeeld `F#m7` of `Bes`) of gebruik **Neem op van cirkel** en tik op de plaat.
-3. Voeg maten toe, dupliceer, verplaats of verwijder ze. **Ongedaan maken** herstelt een fout.
-4. Bewaar je schema onder een eigen naam, of kopieer het als tekst.
+Boven het schema kies je tussen twee werkplekken. Ze staan los van elkaar, dus wisselen kost je niets.
 
-Akkoorden worden bewaard ten opzichte van de grondtoon. Daardoor kun je een schema in elke toonsoort spelen.
+| Keuze | Waarvoor |
+| --- | --- |
+| **Kant-en-klaar** | De 20 schema's, **Verras me** en eigen varianten daarop |
+| **Mijn liedje** | Vrij de akkoorden van een bestaand liedje overnemen en meespelen |
+
+#### Het schema lezen
+
+Het schema is een leadsheet. Elk vak tussen twee maatstrepen is een maat. Een akkoord is zo breed als het duurt, en de stippen eronder zijn de tellen.
+
+#### Een liedje overnemen
+
+![Een eigen liedje als leadsheet, met een gekozen maat](docs/afbeeldingen/mijn-liedje.png)
+
+De snelste manier is typen of plakken onder **Mijn liedje**:
+
+```text
+[Couplet]
+| G | D | Em C | G |
+[Refrein]
+| C . . D | G | % | D |
+```
+
+| Teken | Betekenis |
+| --- | --- |
+| `\|` | Maatstreep |
+| Spatie | Verdeelt de maat: `Em C` is twee tellen elk |
+| `.` | Houdt het akkoord een tel langer aan: `C . . D` is drie tellen C en een tel D |
+| `%` | Herhaalt de vorige maat |
+| `[Refrein]` of `Refrein:` | Begin van een deel |
+| `\|: ... :\|` | Herhaling, met `x3` erachter voor drie keer |
+
+Zonder maatstrepen krijgt elk akkoord een hele maat. Tekstregels worden overgeslagen. Akkoorden die de band niet kent, zoals `G13`, worden vereenvoudigd en dat wordt gemeld. Een basnoot achter een schuine streep, zoals in `D/F#`, vervalt.
+
+De app schat de toonsoort. Klopt die niet, kies dan een andere bij **Toonsoort van het liedje**. De akkoorden blijven dan hetzelfde. Draai je daarna aan de cirkel, dan transponeert het hele liedje.
+
+#### Een maat bewerken
+
+1. Tik een akkoord aan.
+2. Kies de **verdeling van deze maat**, bijvoorbeeld 4, 2 + 2 of 3 + 1 tellen. Die keuze geldt alleen voor deze maat.
+3. Kies een akkoord dat in de toonsoort past, of kies vrij een grondtoon en een soort. Typen kan ook, bijvoorbeeld `F#m7` of `Bes`, net als **Neem op van cirkel**.
+4. Ga met **Volgende** naar het volgende akkoord. Aan het eind komt er vanzelf een maat bij.
+5. Voeg maten toe, dupliceer, verplaats of verwijder ze. **Ongedaan maken** herstelt een fout.
+
+Geef een maat een naam bij **Hier begint een deel** en je kunt dat deel los oefenen: kies het bij **Speel** boven het schema. Met **Speel vanaf hier** begin je bij de gekozen maat.
+
+Onder **Bewaren en delen** bewaar je schema's en liedjes onder een eigen naam, of kopieer je ze als tekst.
 
 #### Oefenen
 
@@ -224,6 +268,12 @@ Akkoorden worden bewaard ten opzichte van de grondtoon. Daardoor kun je een sche
 ![Het overzicht van de 36 functies](docs/afbeeldingen/functies.png)
 
 Filter op groep, zoek op naam of laat je verrassen. Een functie mag de cirkel tijdelijk overnemen. Ga je terug, dan staat alles weer zoals het was.
+
+### Ingebouwde uitleg
+
+![De uitleg naast de cirkel, met een voorbeeld dat oplicht](docs/afbeeldingen/uitleg.png)
+
+De knop **Uitleg** bovenaan opent een handleiding met veertien korte hoofdstukken, van "Wat is een kwint?" tot de Romeinse cijfers en akkoorden die naar huis lopen. Bij de meeste hoofdstukken laat **Laat zien** het besprokene op de cirkel zien en horen. De notennamen volgen je keuze voor Bes of B♭.
 
 ### Sneltoetsen
 
@@ -332,6 +382,13 @@ Filter op groep, zoek op naam of laat je verrassen. Een functie mag de cirkel ti
 - Probeer in de Leenwinkel een onverwacht akkoord.
 - Bewaar het resultaat als eigen schema.
 
+**Bij het instuderen van een nummer**
+
+1. Plak de akkoorden onder **Mijn liedje**.
+2. Kies het lastigste deel bij **Speel** en zet het tempo lager.
+3. Laat het tempo met **Versnellen per ronde** langzaam oplopen.
+4. Demp het instrument dat je zelf speelt.
+
 ## Hoe het geluid werkt
 
 Alles klinkt via de Web Audio API van de browser. Er zijn drie soorten klank:
@@ -362,6 +419,7 @@ kwintendraaier/
 ├── band.js               stijlen, schema's, planner, tabblad Begeleiding
 ├── fn-a.js               functies: Spelletjes, Reizen, Toveren
 ├── fn-b.js               functies: Handig, Zintuigen, Onzin met nut
+├── uitleg.js             ingebouwde uitleg met voorbeelden op de cirkel
 ├── main.js               bediening, tabbladen, tabblad Toonsoort
 ├── samples/              71 opnames en LICENTIES.txt
 ├── docs/
@@ -381,6 +439,8 @@ flowchart LR
   audio --> band
   core --> fa["fn-a.js<br>18 functies"]
   core --> fb["fn-b.js<br>18 functies"]
+  core --> ul["uitleg.js<br>QC.uitleg"]
+  ul --> main
   audio --> main["main.js<br>bediening"]
   band --> main
   fa --> main

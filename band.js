@@ -98,36 +98,52 @@ const color = ({ s, q, f }, mode, cx) => { // drieklank, septiem of rijk, passen
   else if (q === 'min') q = 'm7'; else if (q === 'dim') q = (mode === 'maj' ? [11, 2] : [2]).includes(s) ? 'm7b5' : 'dim7';
   if (cx === 'rijk') { if (q === 'maj7') q = 'maj9'; else if (q === '7' && !(mode === 'min' && [7, 2].includes(s)) && !(mode === 'maj' && [4, 9, 11].includes(s))) q = '9'; else if (q === 'm7' && !(mode === 'maj' ? s === 4 : s === 7)) q = 'm9'; }
   return q; };
-const abs = (it, k = QC.state) => { const t = QC.tonic(k.key, k.mode), pc = mod(QC.pc(t) + it.s, 12), L = LET[(LET.indexOf(t[0]) + it.l) % 7], d = wrap(pc - QC.pc(L));
-  return QC.chord(Math.abs(d) > 1 ? QC.nameOf(pc, k.key) : L + (d > 0 ? '#' : d < 0 ? 'b' : ''), color(it, k.mode, S.cx)); };
-const romanOf = (it, mode = QC.state.mode) => { const q = color(it, mode, S.cx), d = wrap(it.s - QC.MODES[mode][it.l]), low = QC.isMin(q) || QC.isDim(q), n = NUM[it.l];
+const isSong = () => S.src === 'song', km = k => isSong() ? { key: k.key, mode: 'maj' } : k, cxNow = () => isSong() ? 'zo' : S.cx; // een liedje staat altijd t.o.v. de majeurtoon, zodat majeur of mineur kiezen de akkoorden niet verbouwt
+const abs = (it, k = QC.state) => { k = km(k); const t = QC.tonic(k.key, k.mode), pc = mod(QC.pc(t) + it.s, 12), L = LET[(LET.indexOf(t[0]) + it.l) % 7], d = wrap(pc - QC.pc(L));
+  return QC.chord(Math.abs(d) > 1 ? QC.nameOf(pc, k.key) : L + (d > 0 ? '#' : d < 0 ? 'b' : ''), color(it, k.mode, cxNow())); };
+const romanOf = (it, mode = QC.state.mode) => { const q = color(it, mode, cxNow()), d = wrap(it.s - QC.MODES[mode][it.l]), low = QC.isMin(q) || QC.isDim(q), n = NUM[it.l];
   const x = QC.isMin(q) ? QC.SUF[q].slice(1) : q === 'm7b5' ? 'ø' : QC.SUF[q]; return (mode === 'min' && it.l === 6 && QC.isDim(q) ? '' : d > 0 ? '♯' : d < 0 ? '♭' : '') + (low ? n : n.toUpperCase()) + x; };
+const rom = it => romanOf(isSong() ? rel(abs(it), QC.state, true) : it);
 const STEP = { 2: 1, 3: 2, 4: 2, 5: 3, 6: 4, 7: 4, 8: 4, 9: 5, 10: 6, 11: 6, 14: 1 };
 const tones = ch => QC.CH[ch.q].map(s => { if (!s) return ch.root; const L = LET[(LET.indexOf(ch.root[0]) + (ch.q === 'dim7' && s === 9 ? 6 : STEP[s])) % 7], d = wrap(ch.rootPc + s - QC.pc(L)); return L + (d > 0 ? '#'.repeat(d) : 'b'.repeat(-d)); });
-const toMode = (prog, from, to) => from === to ? prog : prog.map(it => { // diatonische trap gaat mee naar de andere modus
+const toMode = (prog, from, to) => toModeQ(prog, from, to).map((x, i) => ({ ...x, d: prog[i].d, h: prog[i].h }));
+const toModeQ = (prog, from, to) => from === to ? prog : prog.map(it => { // diatonische trap gaat mee naar de andere modus
   const a = QC.diatonic(0, from), t0 = QC.pc(QC.tonic(0, from)), d = a.findIndex(c => mod(c.rootPc - t0, 12) === it.s), tri = TRI[it.q] || it.q; if (d < 0) return { ...it, l: canon(it.s, it.q, to) };
   if (tri !== a[d].q && !(d === 4 && tri === 'maj')) return { ...it, l: canon(it.s, it.q, to) };
   const sev = /7|9/.test(it.q); let q = d === 4 ? (sev ? '7' : 'maj') : QC.diatonic(0, to, sev)[d].q; return { s: QC.MODES[to][d], l: d, q }; });
 
 // ---- instellingen ----
 const CHN = [['d', 'Drums'], ['b', 'Bas'], ['c', 'Akkoorden'], ['a', 'Arpeggio'], ['m', 'Melodie']];
-const DEF = { style: 'pop', bpm: 104, sw: 0, per: 1, cx: 'zo', count: 1, mod: 0, acc: 0, drill: 0, who: 'beurt', human: 40, fills: true, hold: false, instC: '', instM: '', seed: 7, preset: 'vier', name: '', mode: null, prog: null,
+const DEF = { style: 'pop', bpm: 104, sw: 0, src: 'std', loop: -1, other: null, cx: 'zo', count: 1, mod: 0, acc: 0, drill: 0, who: 'beurt', human: 40, fills: true, hold: false, instC: '', instM: '', seed: 7, preset: 'vier', name: '', mode: null, prog: null,
   mix: { d: { v: 75, m: false }, b: { v: 80, m: false }, c: { v: 70, m: false }, a: { v: 50, m: true }, m: { v: 70, m: true } } };
 const S = { ...DEF, ...QC.load('band', {}) }; S.mix = Object.fromEntries(CHN.map(([k]) => [k, { ...DEF.mix[k], ...S.mix?.[k] }]));
 if (!ST[S.style]) S.style = 'pop';
 const good = p => Array.isArray(p) && p.length && p.every(x => x && QC.CH[x.q] && x.s >= 0 && x.l >= 0);
-if (!good(S.prog)) { S.preset = 'vier'; S.mode = QC.state.mode; S.prog = roman(PR[0][S.mode], S.mode); }
-let mine = QC.load('band-schemas', []).filter(x => good(x.prog)), undo = [], sel = -1, rec = false, el = null, U = {}, curIdx = 0, msgT = 0;
+// elk akkoord heeft een lengte d (deel van een maat); per maat tellen die op tot 1. h = naam van het deel dat hier begint
+const norm = (p, per = 1) => p.every(x => x.d > 0 && x.d <= 1) ? p : per === 2 ? p.flatMap(x => [{ ...x, d: 1 }, { ...x, h: undefined, d: 1 }]) : p.map((x, i) => ({ ...x, d: per === .5 && !(i === p.length - 1 && i % 2 === 0) ? .5 : 1 }));
+if (!good(S.prog)) { S.preset = 'vier'; S.mode = QC.state.mode; S.prog = roman(PR[0][S.mode], S.mode); S.per = 1; }
+S.prog = norm(S.prog, S.per); delete S.per;
+if (!good(S.other?.prog)) S.other = S.src === 'song' ? { prog: norm(roman(PR[0].maj, 'maj')), preset: 'vier', name: '', mode: 'maj', loop: -1 } : { prog: norm(roman('I I I I', 'maj')), preset: '', name: 'Mijn liedje', mode: 'maj', loop: -1 };
+const MAX = 256, toBars = p => { const out = []; let a = 1; for (const x of p) { if (a > .999) { out.push({ h: x.h, c: [] }); a = 0; } out.at(-1).c.push(x); a += x.d; } return out; };
+const flat = bs => bs.flatMap(b => b.c.map((x, i) => ({ s: x.s, l: x.l, q: x.q, ...(x.f ? { f: 1 } : {}), d: x.d, ...(i === 0 && b.h ? { h: b.h } : {}) })));
+const where = (bs, i) => { let k = 0; for (let b = 0; b < bs.length; b++) { if (i < k + bs[b].c.length) return { b, c: i - k, first: k }; k += bs[b].c.length; } return { b: 0, c: 0, first: 0 }; };
+const flip = () => { const o = S.other; S.other = { prog: S.prog, preset: S.preset, name: S.name, mode: S.mode, loop: S.loop }; Object.assign(S, o); S.src = isSong() ? 'std' : 'song'; };
+let mine = QC.load('band-schemas', []).filter(x => good(x.prog)).map(({ per, ...x }) => ({ ...x, prog: norm(x.prog, per) })), undo = [], sel = -1, rec = false, el = null, U = {}, curIdx = 0, msgT = 0;
 const save = () => QC.save('band', S);
-const snap = () => { undo.push(JSON.stringify([S.prog, S.per, S.preset, S.name, S.mode])); if (undo.length > 60) undo.shift(); };
-const setProg = (prog, o = {}) => { snap(); S.prog = prog.slice(0, 64); S.preset = ''; S.mode = QC.state.mode; Object.assign(S, o); sel = Math.min(sel, S.prog.length - 1); if (sel < 0 && rec) setRec(false); save(); render(); };
-const loadPreset = id => { const p = PR.find(x => x.id === id); if (!p) return; sel = -1; setRec(false); setProg(roman(p[QC.state.mode], QC.state.mode), { preset: id, name: '', per: p.per }); restart(); };
-const syncMode = () => { const m = QC.state.mode; if (S.mode === m) return; const p = PR.find(x => x.id === S.preset); S.prog = p ? roman(p[m], m) : toMode(S.prog, S.mode, m); S.mode = m; save(); };
+const snap = key => { undo.push(JSON.stringify([S.prog, S.preset, S.name, S.mode, S.src, S.loop, key || null])); if (undo.length > 60) undo.shift(); };
+const setProg = (prog, o = {}) => { snap(); S.prog = flat(toBars(prog.slice(0, MAX))); S.preset = ''; S.mode = km(QC.state).mode; Object.assign(S, o); sel = Math.min(sel, S.prog.length - 1); if (sel < 0 && rec) setRec(false); save(); render(); };
+const loadPreset = id => { const p = PR.find(x => x.id === id); if (!p) return; sel = -1; setRec(false); setProg(norm(roman(p[QC.state.mode], QC.state.mode), p.per), { preset: id, name: '', loop: -1 }); restart(); };
+const syncMode = () => { const m = km(QC.state).mode; if (S.mode === m) return; const p = PR.find(x => x.id === S.preset); S.prog = p ? norm(roman(p[m], m), p.per) : toMode(S.prog, S.mode, m); S.mode = m; save(); };
 
 // ---- planner ----
 let run = null, timer = 0, vis = new Set(), taps = [];
-const line = n => { // schema uitgezet in stappen
-  const segs = []; let at = 0; S.prog.forEach((_, i) => { let len = S.per * n; if (S.per === .5) { const odd = i % 2, half = n === 12 && run?.st.beat === 4 ? 8 : n / 2; len = odd ? n - half : i === S.prog.length - 1 ? n : half; } segs.push({ i, at, len }); at += len; }); return { segs, bars: at / n }; };
+const cut = (ds, st) => { // lengtes binnen een maat omgezet in stappen, afgerond op de tel (of fijner als er meer akkoorden dan tellen zijn)
+  const n = st.n, m = ds.length, g = m <= n / st.beat ? st.beat : [4, 3, 2, 1].find(x => n % x === 0 && n / x >= m), G = n / g, pos = [0]; let acc = 0;
+  for (let k = 1; k < m; k++) { acc += ds[k - 1]; pos.push(Math.max(pos[k - 1] + 1, Math.min(Math.round(acc * G), G - (m - k)))); } return pos.map((p, k) => ((pos[k + 1] ?? G) - p) * g); };
+const secs = (bs = toBars(S.prog)) => bs.map((b, i) => ({ b: i, h: b.h })).filter(x => x.h);
+const line = st => { // schema, of het gekozen deel ervan, uitgezet in stappen
+  const bs = toBars(S.prog), se = secs(bs), L = se[S.loop], a = L ? L.b : 0, z = L ? (se[S.loop + 1]?.b ?? bs.length) : bs.length, segs = []; let i = 0;
+  bs.forEach((b, k) => { if (k < a || k >= z) { i += b.c.length; return; } let at = (k - a) * st.n; for (const len of cut(b.c.map(x => x.d), st)) { segs.push({ i: i++, at, len }); at += len; } }); return { segs, bars: z - a, off: a, all: bs.length }; };
 const later = (t, f) => { const c = run.ctx, d = Math.max(0, (t - A().now() + (c?.outputLatency || 0)) * 1000), id = setTimeout(() => { vis.delete(id); f(); }, d); vis.add(id); };
 const keyNow = () => run.ahead || QC.state;
 const V = { X: .95, x: .72, o: .36, '>': .75 };
@@ -148,7 +164,7 @@ const walk = (ch, nx, beats, prev) => { // wandelbas: grondtoon, akkoordtonen op
   if (beats > 1) out.push(last); return out; };
 const MEL = { 16: ['x---x---x-------', 'x-----x-x---x---', 'x-------x-x-x---', 'x---------------', '....x---x---x---'], 12: ['x-------x---', 'x---x---x---', 'x-----------', 'x-----x-x---'] };
 
-const newRound = first => { const r = run; if (!first) { r.round++; if (S.acc) r.bpm = Math.min(240, r.bpm + S.acc); } r.bar = 0; r.mel = 74; r.quiet = null;
+const newRound = first => { const r = run; if (!first) { r.round++; if (S.acc) r.bpm = Math.min(240, r.bpm + S.acc); } r.bar = r.from || 0; r.from = 0; r.mel = 74; r.quiet = null;
   if (S.drill && r.round % S.drill === 0) { const c = S.who === 'beurt' ? ['d', 'b', 'c'].filter(k => !S.mix[k].m) : [S.who]; r.quiet = c[(r.round / S.drill - 1) % c.length] || null; }
   if (!first && S.mod && !r.fresh) { const k = keyNow(), t = r.ahead = { key: mod(k.key + S.mod, 12), mode: k.mode }; later(r.t, () => { if (!run) return; if (run.ahead === t) run.ahead = null; QC.setKey(t.key, t.mode); }); }
   r.fresh = false; const q = r.quiet, b = r.bpm, n = r.round; later(r.t, () => info(n, q, b)); };
@@ -158,12 +174,12 @@ const step = () => {
   if (r.count > 0) { // aftellen
     const st = r.st, p = r.pos, per = st.id === 'zesacht' ? 2 : st.beat; if (p % per === 0) { A().drum('rim', { t: r.t, vel: p % st.beat ? .4 : p ? .6 : .9 }); const n = p / per; later(r.t, () => countUI(n + 1)); }
     r.t += sec; if (++r.pos >= st.n) { r.pos = 0; r.count--; if (!r.count) newRound(true); } return; }
-  if (r.pos === 0) { r.st = ST[S.style]; r.tl = line(r.st.n); if (r.bar >= r.tl.bars || r.fresh) newRound(r.fresh); }
-  const { st, pos: p } = r, n = st.n, T = r.tl = line(n), at = mod(r.bar, T.bars) * n + p, sg = T.segs.findLast(x => x.at <= at), start = at === sg.at, left = sg.at + sg.len - at, k = keyNow();
-  const it = S.prog[sg.i], ch = abs(it, k), isLast = sg.i === T.segs.length - 1, nk = isLast && S.mod ? { key: mod(k.key + S.mod, 12), mode: k.mode } : k, nx = abs(S.prog[(sg.i + 1) % S.prog.length], nk);
+  if (r.pos === 0) { r.st = ST[S.style]; r.tl = line(r.st); if (r.bar >= r.tl.bars || r.fresh) newRound(r.fresh); }
+  const { st, pos: p } = r, n = st.n, T = r.tl = line(st), at = mod(r.bar, T.bars) * n + p, si = T.segs.findLastIndex(x => x.at <= at), sg = T.segs[si], start = at === sg.at, left = sg.at + sg.len - at, k = keyNow();
+  const it = S.prog[sg.i], ch = abs(it, k), isLast = si === T.segs.length - 1, nk = isLast && S.mod ? { key: mod(k.key + S.mod, 12), mode: k.mode } : k, nx = abs(S.prog[T.segs[(si + 1) % T.segs.length].i], nk);
   // swing: tweede achtste (of zestiende) komt later
   const u = st.sw16 || st.meter === '6/8' ? 2 : 4, x = p % u, sw = S.sw / 300, w = x <= u / 2 ? x * sw : (u - x) * sw, t = r.t + w * sec, B = r.bar;
-  const row = a => a[B % a.length];
+  const row = a => a[B % a.length], quiet = str => sg.len < n && !/[^.\-]/.test(str.slice(p, p + sg.len)); // kort akkoord waar de stijl net zwijgt: laat het toch horen
   // drums, met fill in de laatste maat van de lus (bij korte lussen om de vier maten)
   const endBar = B === T.bars - 1 && (T.bars >= 4 || (r.round * T.bars) % 4 === 0), fill = S.fills && endBar && p >= n / 2;
   if (fill) for (const d in st.fill) { const c = st.fill[d][p]; if (V[c]) drum(d, t, V[c] * (.7 + .3 * (p - n / 2) / (n / 2))); }
@@ -172,13 +188,13 @@ const step = () => {
   // bas
   const bv = vol('b');
   if (st.b === 'walk') { if (p % 4 === 0) { const beats = Math.max(1, sg.len / 4), key = ch.name + sg.i + nx.name; if (start || r.wk !== key) { r.walk = walk(ch, nx, beats, r.lastB); r.wk = key; } const m = r.walk[(at - sg.at) / 4 | 0]; r.lastB = m; if (bv) { A().bass(m, { t: t + jit(), dur: sec * 3.7, vel: hum(p % 8 ? .8 : .72) * bv }); if (rnd() < .08 && left > 4) A().bass(m, { t: t + sec * (2 + 2 * S.sw / 300), dur: sec, vel: .35 * bv }); } } }
-  else { const str = row(st.b); let c = str[p], len = hold(str, p); if (start && c !== '.') c = 'R';
+  else { const str = row(st.b); let c = str[p], len = hold(str, p); if (start && (c !== '.' || quiet(str))) c = 'R';
     if (c !== '.' && c !== '-') { const end = left <= Math.max(2, len), base = low(ch.rootPc); let m;
       if (c === '>' || c === 'a') { const g = low(nx.rootPc); m = !end ? base + chordTone(ch, '5') : c === '>' ? g : nx.rootPc === ch.rootPc ? base + chordTone(ch, '5') : g + (g > base ? -1 : 1); } else m = base + chordTone(ch, c);
       while (m < 28) m += 12; while (m > 52) m -= 12; if (bv) A().bass(m, { t: t + jit(), dur: Math.min(len, left) * sec * .93, vel: hum(p % st.beat ? .68 : .82) * bv, tuba: st.id === 'hoempa' }); } }
   // akkoorden: ligging volgt de vorige met zo min mogelijk beweging
   const voice = c => { if (r.vn !== c.name) { r.v = QC.voice(c, r.v) || c.pcs.map(y => 60 + y); r.vn = c.name; } return r.v.length > 4 && vol('b') ? r.v.filter(y => mod(y, 12) !== c.rootPc) : r.v; };
-  const cs = row(st.c); let c = cs[p]; if (c === '-' && start && !(p === 0 && r.pushed)) c = 'x'; if (p === 0) r.pushed = false;
+  const cs = row(st.c); let c = cs[p]; if (start && !(p === 0 && r.pushed) && (c === '-' || quiet(cs))) c = 'x'; if (p === 0) r.pushed = false;
   if (V[c]) { const ant = c === '>' && left <= 2, len = hold(cs, p), g = vol('c'), notes = voice(ant ? nx : ch); if (ant) r.pushed = true;
     if (g) A().chord(notes, { t: t + jit(), dur: Math.max(.09, (ant ? len + 1 : Math.min(len, left)) * sec * (st.short ? .85 : .97)), vel: hum(V[c] * .8) * g, strum: st.id === 'rock' || st.id === 'polka' ? .009 : .004, ...(S.instC ? { inst: S.instC } : {}) }); }
   const ac = row(st.a)[p], ag = vol('a'); if (ag && ac >= '0') { const v = voice(ch), y = v[ac % v.length] + 12 * (ac / v.length | 0); A().note(y + (y < 60 ? 12 : 0), { t: t + jit(), dur: sec * 2.6, vel: hum(p % st.beat ? .5 : .62) * ag, ...(S.instM ? { inst: S.instM } : {}) }); }
@@ -189,11 +205,11 @@ const step = () => {
     const g = vol('m'); if (g) { A().note(b, { t: t + jit(), dur: Math.min(hold(ms, p), left) * sec * .92, vel: hum(strong ? .8 : .65) * g, ...(S.instM ? { inst: S.instM } : {}) }); const nm = tones(ch)[ch.pcs.indexOf(mod(b, 12))] || QC.scale(k.key, k.mode).find(y => QC.pc(y) === mod(b, 12)) || QC.nameOf(b, k.key); later(t, () => { U.mel.textContent = 'Melodie: ' + H(nm); }); } }
   // beeld
   if (start) { const i = sg.i; later(t, () => { curIdx = i; const pl = QC.place(ch.rootPc, ch.q); now(ch, nx, i); W.playing(pl.i, pl.ring); QC.emit('chord', { ch, bar: B, index: i, next: nx }); }); }
-  if (p % st.cnt === 0) { const c2 = p / st.cnt, bars = T.bars, l = Math.ceil(left / st.cnt); later(t, () => beatUI(c2, st, B, bars, l)); }
+  if (p % st.cnt === 0) { const c2 = p / st.cnt, l = Math.ceil(left / st.cnt); later(t, () => beatUI(c2, st, B + T.off, T.all, l)); }
   r.t += sec; if (++r.pos >= n) { r.pos = 0; r.bar++; } };
 const loop = () => { if (!run) return; const t = A().now(), ahead = document.hidden ? 1.3 : .12; if (run.t < t - .06) run.t = t + .05;
   try { for (let g = 0; run.t < t + ahead && g < 400; g++) step(); } catch (e) { console.error(e); stop(); return; } timer = setTimeout(loop, 25); };
-const start = () => { if (run) return; const ctx = A().ensure(); syncMode(); run = { ctx, t: A().now() + .1, pos: 0, bar: 0, round: 1, bpm: S.bpm, st: ST[S.style], count: +S.count, v: null, mel: 74, fresh: false }; if (!run.count) newRound(true);
+const start = (from = 0) => { if (run) return; const ctx = A().ensure(); syncMode(); run = { ctx, t: A().now() + .1, pos: 0, bar: 0, round: 1, bpm: S.bpm, st: ST[S.style], count: +S.count, from, v: null, mel: 74, fresh: false }; if (!run.count) newRound(true);
   loop(); playUI(); QC.emit('band', { playing: true }); };
 const stop = () => { if (!run) return; clearTimeout(timer); for (const v of vis) clearTimeout(v); vis.clear(); run = null; A().stopAll(); W.playing(null); curIdx = 0; playUI(); idle(); QC.emit('band', { playing: false }); };
 const restart = () => { if (run) run.fresh = true; };
@@ -209,7 +225,7 @@ const surprise = () => { const m = QC.state.mode, len = pick([4, 4, 8]), notes =
   const sec = m === 'maj' ? { ii: 'VI7', ii7: 'VI7', vi: 'III7', V: 'II7', V7: 'II7', IV: 'I7' } : { iv: 'I7', III: 'VII7', VI: 'III7' };
   if (rnd() < .5) { const i = [...out.keys()].slice(2).find(k => sec[out[k]] && !/[V]/.test(out[k - 1][0]) && k > 1); if (i) { out[i - 1] = sec[out[i]]; notes.push('een tussendominant'); } }
   if (m === 'maj' && rnd() < .4) { const i = out.indexOf('IV'); if (i >= 0 && ['I', 'V', 'V7', undefined].includes(out[i + 1])) { out[i] = 'iv'; notes.push('een geleende iv uit mineur'); } }
-  sel = -1; setRec(false); setProg(roman(out.join(' '), m), { name: 'Verrassing' }); restart(); say('Nieuw schema' + (notes.length ? ' met ' + notes.join(' en ') : '') + '. Bevalt het niet, dan is er Ongedaan maken.'); };
+  sel = -1; setRec(false); setProg(norm(roman(out.join(' '), m)), { name: 'Verrassing', loop: -1 }); restart(); say('Nieuw schema' + (notes.length ? ' met ' + notes.join(' en ') : '') + '. Bevalt het niet, dan is er Ongedaan maken.'); };
 
 // ---- bediening ----
 const say = t => { if (!U.msg) return; U.msg.textContent = t; clearTimeout(msgT); msgT = setTimeout(() => { U.msg.textContent = ''; }, 6000); };
@@ -219,44 +235,86 @@ const pen = document.createElement('canvas').getContext('2d'); let fam = '';
 const fit = (e, txt) => { fam ||= getComputedStyle(U.cur).fontFamily; pen.font = `900 100px ${fam}`; e.style.setProperty('--n', Math.max(.7, pen.measureText(txt).width / 100).toFixed(3)); }; // breedte in em, zodat elke naam past
 const now = (ch, nx, i) => { const c = chCol(ch), nm = H(ch.name); U.disp.style.background = c; U.disp.style.color = ink(c); U.cur.textContent = nm; fit(U.cur, nm); const n2 = H(nx.name), c2 = chCol(nx);
   U.next.textContent = n2; fit(U.next, n2); U.nextb.style.background = c2; U.nextb.style.color = ink(c2); U.tones.textContent = tones(ch).map(H).join('  '); mark(i); };
-const mark = i => { [...U.strip.children].forEach((b, k) => { b.classList.toggle('now', !!run && k === i); b.setAttribute('aria-pressed', k === sel); }); };
+const mark = i => { const bs = U.strip.querySelectorAll('.bd-ch'); bs.forEach((b, k) => { b.classList.toggle('now', !!run && k === i); b.setAttribute('aria-pressed', k === sel); });
+  const at = bs[run ? i : sel]?.closest('.bd-bar'), v = U.sheet; if (at && v.scrollHeight > v.clientHeight + 2 && (at.offsetTop < v.scrollTop || at.offsetTop + at.offsetHeight > v.scrollTop + v.clientHeight)) v.scrollTop = at.offsetTop - 30; };
 const dots = st => { const n = st.n / st.cnt; if (U.dots.childElementCount !== n) U.dots.innerHTML = '<i></i>'.repeat(n); };
 const beatUI = (b, st, bar, bars, left) => { dots(st); [...U.dots.children].forEach((d, k) => d.className = k === b ? 'on' : ''); const tl = `Maat ${bar + 1} van ${bars}`; if (U.where.textContent !== tl) U.where.textContent = tl; U.left.textContent = left <= 4 ? left : ''; };
 const countUI = n => { dots(run.st); [...U.dots.children].forEach((d, k) => d.className = k === n - 1 ? 'on' : ''); U.cur.textContent = n; fit(U.cur, '4'); U.where.textContent = 'Aftellen'; const f = abs(S.prog[0]); U.next.textContent = H(f.name); fit(U.next, H(f.name)); const c = chCol(f); U.nextb.style.background = c; U.nextb.style.color = ink(c); };
 const info = (n, q, b) => { const o = [`ronde ${n}`]; if (S.acc) o.push(`${b} bpm`); if (q) o.push('zonder ' + CHN.find(c => c[0] === q)[1].toLowerCase()); U.round.textContent = o.join(', '); [...U.mix.children].forEach(m => m.classList.toggle('quiet', m.dataset.ch === q)); };
 const idle = () => { if (!el || run) return; const i = sel >= 0 ? sel : 0; now(abs(S.prog[i]), abs(S.prog[(i + 1) % S.prog.length]), i); dots(ST[S.style]); [...U.dots.children].forEach(d => d.className = ''); U.where.textContent = 'Klaar om te spelen'; U.round.textContent = U.left.textContent = U.mel.textContent = ''; [...U.mix.children].forEach(m => m.classList.remove('quiet')); };
 const playUI = () => { if (!el) return; for (const b of el.querySelectorAll('[data-do=play]')) { b.textContent = run ? 'Stop' : 'Speel'; b.classList.toggle('stop', !!run); } };
-const strip = () => { const s = U.strip, n = S.prog.length; while (s.childElementCount > n) s.lastChild.remove(); while (s.childElementCount < n) s.append(QC.el('<button class="bd-ch"><small></small><b></b></button>'));
-  S.prog.forEach((it, i) => { const b = s.children[i], ch = abs(it), c = chCol(ch), nm = H(ch.name); b.dataset.i = i; b.style.background = c; b.style.color = ink(c); b.firstChild.textContent = romanOf(it); b.lastChild.textContent = nm; b.lastChild.className = nm.length > 5 ? 's' : ''; b.setAttribute('aria-label', `Akkoord ${i + 1}: ${nm}`); }); mark(curIdx); };
+const strip = () => { // leadsheet: elke maat is een vak, elk akkoord zo breed als het duurt; stippen zijn tellen
+  const st = ST[S.style], bs = toBars(S.prog), cur = sel >= 0 ? where(bs, sel).b : -1, foc = U.strip.contains(document.activeElement); let i = 0;
+  U.strip.innerHTML = bs.map((b, k) => { const ln = cut(b.c.map(x => x.d), st); return (b.h ? `<h4>${QC.esc(b.h)}</h4>` : '') + `<div class="bd-bar${k === cur ? ' cur' : ''}"><span class="bd-no">${k + 1}</span><div>${b.c.map((it, m) => { const ch = abs(it), c = chCol(ch), nm = H(ch.name), t = ln[m] / st.beat, wide = it.d >= .5;
+    return `<button class="bd-ch" data-i="${i++}" style="flex:${ln[m]} 1 0;background:${c};color:${ink(c)}" aria-label="Maat ${k + 1}, ${nm}">${wide ? `<small>${rom(it)}</small>` : ''}<b>${nm}</b><i aria-hidden="true">${Number.isInteger(t) ? '\u2022'.repeat(t) : ''}</i></button>`; }).join('')}</div></div>`; }).join('');
+  for (const b of U.strip.querySelectorAll('.bd-ch b')) fit(b, b.textContent); if (foc) U.strip.querySelector(`[data-i="${Math.max(0, sel)}"]`)?.focus({ preventScroll: true });
+  const se = secs(bs); if (S.loop >= se.length) S.loop = -1; U.loopw.hidden = !se.length; U.loop.innerHTML = opt([[-1, 'Hele schema'], ...se.map((x, k) => [k, `Alleen ${QC.esc(x.h)}`])], S.loop); mark(curIdx); };
 const QN = { maj: 'groot', min: 'klein (m)', 7: 'dominant 7', maj7: 'groot septiem', m7: 'klein septiem', 6: 'sext', m6: 'klein sext', add9: 'add9', 9: 'none (9)', maj9: 'maj9', m9: 'm9', sus4: 'sus4', sus2: 'sus2', dim: 'verminderd', m7b5: 'halfverminderd', dim7: 'verminderd septiem', aug: 'overmatig' };
-const edit = () => { const on = sel >= 0; U.edit.hidden = !on; U.hint.hidden = on; if (!on) return; const it = S.prog[sel], ch = abs(it);
-  U.et.textContent = `Akkoord ${sel + 1} van ${S.prog.length}: ${H(ch.name)}`; U.dia.innerHTML = QC.diatonic().map((c, d) => `<button class="btn" data-dia="${d}" aria-pressed="${c.rootPc === ch.rootPc && c.q === (TRI[ch.q] || ch.q)}"><small>${c.roman}</small>${H(c.name)}</button>`).join('');
-  U.q.value = ch.q; if (document.activeElement !== U.txt) U.txt.value = H(ch.name); U.el('left').disabled = sel === 0; U.el('right').disabled = sel === S.prog.length - 1; U.el('del').disabled = S.prog.length < 2; U.el('dup').disabled = U.el('add').disabled = S.prog.length >= 64; };
+const PAT = { 4: [[4], [2, 2], [3, 1], [1, 3], [2, 1, 1], [1, 1, 2], [1, 1, 1, 1]], 3: [[3], [2, 1], [1, 2], [1, 1, 1]], 2: [[2], [1, 1]] };
+const edit = () => { const on = sel >= 0; U.edit.hidden = !on; U.hint.hidden = on; if (!on) return; const st = ST[S.style], bs = toBars(S.prog), w = where(bs, sel), bar = bs[w.b], ch = abs(S.prog[sel]), B = st.n / st.beat, ln = cut(bar.c.map(x => x.d), st).map(x => x / st.beat).join();
+  U.et.textContent = `Maat ${w.b + 1} van ${bs.length}${bar.c.length > 1 ? `, akkoord ${w.c + 1} van ${bar.c.length}` : ''}: ${H(ch.name)}`;
+  U.pat.innerHTML = PAT[B].map((p, k) => `<button class="btn" data-pat="${k}" aria-pressed="${p.join() === ln}" aria-label="${p.length === 1 ? 'Een akkoord, hele maat' : `${p.length} akkoorden, ${p.join(' en ')} tellen`}">${p.map(x => `<i style="flex:${x}">${x}</i>`).join('')}</button>`).join('');
+  U.dia.innerHTML = QC.diatonic().map((c, d) => `<button class="btn" data-dia="${d}" aria-pressed="${c.rootPc === ch.rootPc && c.q === (TRI[ch.q] || ch.q)}"><small>${c.roman}</small>${H(c.name)}</button>`).join('');
+  U.root.innerHTML = Array.from({ length: 12 }, (_, pc) => `<button class="btn" data-root="${pc}" aria-pressed="${pc === ch.rootPc}">${H(pc === ch.rootPc ? ch.root : QC.nameOf(pc))}</button>`).join('');
+  for (const b of U.qs.children) b.setAttribute('aria-pressed', b.dataset.q === ch.q); U.q.value = ch.q; if (document.activeElement !== U.txt) U.txt.value = H(ch.name); if (document.activeElement !== U.sec) U.sec.value = bar.h || '';
+  U.el('prev').disabled = sel === 0; U.el('nextc').textContent = sel === S.prog.length - 1 ? 'Nieuwe maat' : 'Volgende'; U.el('left').disabled = w.b === 0; U.el('right').disabled = w.b === bs.length - 1; U.el('del').disabled = bs.length < 2; U.el('dup').disabled = U.el('add').disabled = S.prog.length > MAX - 4; };
 const mineUI = () => { U.mine.innerHTML = mine.length ? mine.map((x, i) => `<option value="${i}">${QC.esc(x.naam)}</option>`).join('') : '<option value="">Nog niets bewaard</option>'; for (const k of ['mload', 'mdel']) U.el(k).disabled = !mine.length; };
-const render = () => { if (!el) return; strip(); edit(); U.preset.value = S.preset; const p = PR.find(x => x.id === S.preset); U.pinfo.textContent = p ? p.uitleg : `${S.name || 'Eigen schema'}, ${S.prog.length} ${S.prog.length === 1 ? 'akkoord' : 'akkoorden'}.`; U.per.value = S.per; U.el('undo').disabled = !undo.length; if (!run) idle(); };
-const styleUI = () => { const st = ST[S.style]; U.style.value = S.style; U.sinfo.textContent = `${st.meter}. ${st.uitleg}`; U.sw.value = S.sw; tempoUI(); if (!run) idle(); };
+const render = () => { if (!el) return; strip(); edit(); const so = isSong(); for (const b of U.src.children) b.setAttribute('aria-pressed', (b.dataset.src === 'song') === so); U.std.hidden = U.cxw.hidden = so; U.songw.hidden = !so; U.el('rnd').hidden = so; U.skey.value = `${QC.state.key}-${QC.state.mode}`; U.skey.querySelectorAll('option').forEach(o => { const [i, m] = o.value.split('-'); o.textContent = QC.keyName(+i, m); }); U.preset.value = S.preset; const p = PR.find(x => x.id === S.preset); U.pinfo.textContent = p ? p.uitleg : `${S.name || 'Eigen schema'}.`; const nb = toBars(S.prog).length; U.cnt.textContent = `${nb} ${nb === 1 ? 'maat' : 'maten'}, ${S.prog.length} ${S.prog.length === 1 ? 'akkoord' : 'akkoorden'}`; U.el('undo').disabled = !undo.length; if (!run) idle(); };
+const styleUI = () => { const st = ST[S.style]; U.style.value = S.style; U.sinfo.textContent = `${st.meter}. ${st.uitleg}`; U.sw.value = S.sw; tempoUI(); strip(); edit(); if (!run) idle(); };
 const tempoUI = () => { if (document.activeElement !== U.bpm || +U.bpm.value !== S.bpm) U.bpm.value = S.bpm; U.bpmn.textContent = S.bpm; };
 const setBpm = v => { S.bpm = Math.max(40, Math.min(240, Math.round(v))); if (run) run.bpm = S.bpm; tempoUI(); save(); };
 const setRec = on => { if (on === rec) return; rec = on; W.capture(on ? fromWheel : null); if (el) { const b = U.el('rec'); b.setAttribute('aria-pressed', on); b.textContent = on ? 'Klaar met opnemen' : 'Neem op van cirkel'; U.rech.hidden = !on; } };
 const fromWheel = d => { if (!rec || el.hidden || sel < 0) { setRec(false); W.capture(null); QC.emit('pick', d); return; } // vangnet als de tab buiten ons om wisselde
-  const p = [...S.prog], ch = QC.chord(d.root, d.q); p[sel] = rel(ch, QC.state); const end = sel === p.length - 1; if (end && p.length < 64) p.push(p[sel]); if (sel < p.length - 1) sel++; hear(ch); setProg(p, { name: S.name || 'Van de cirkel' }); };
+  const p = [...S.prog], ch = QC.chord(d.root, d.q), nw = rel(ch, km(QC.state)); p[sel] = { ...p[sel], f: 0, ...nw }; if (sel === p.length - 1 && p.length < MAX) p.push({ ...nw, d: 1 }); if (sel < p.length - 1) sel++; hear(ch); setProg(p, { name: S.name || 'Van de cirkel' }); };
 const hear = ch => { if (!run) QC.playChord?.(ch, { dur: 1.1 }); };
-const put = it => { const p = [...S.prog]; p[sel] = it; setProg(p); hear(abs(it)); };
-const fromText = () => { const txt = U.txt.value, ch = QC.parse(txt.replace(/\s/g, '').replace(/^([A-G])es(?!us)/i, '$1b').replace(/^([A-G])is/i, '$1#').replace(/^([EA])s(?!us)/i, '$1b')); if (!ch) { U.terr.textContent = 'Dat akkoord ken ik niet. Probeer iets als F#m7, Bb of Csus4.'; return; } U.terr.textContent = ''; put(rel(ch, QC.state, true, true)); };
-const asText = () => { const st = ST[S.style], names = S.prog.map(it => H(abs(it).name)), bars = []; if (S.per === .5) for (let i = 0; i < names.length; i += 2) bars.push(names.slice(i, i + 2).join(' ')); else for (const n of names) bars.push(n, ...(S.per === 2 ? ['%'] : []));
-  const rows = []; for (let i = 0; i < bars.length; i += 4) rows.push('| ' + bars.slice(i, i + 4).join(' | ') + ' |'); return `${PR.find(p => p.id === S.preset)?.naam || S.name || 'Eigen schema'}\n${QC.keyName()}, ${st.naam}, ${st.meter}, ${S.bpm} bpm\n\n${rows.join('\n')}`; };
+const put = it => { const p = [...S.prog]; p[sel] = { s: it.s, l: it.l, q: it.q, f: it.f, d: p[sel].d, h: p[sel].h }; setProg(p, { name: S.name }); hear(abs(it)); };
+const putCh = ch => put(rel(ch, km(QC.state), true, true));
+// akkoord uit tekst, ook Bes, Fis en ingewikkelde soorten; die laatste worden teruggebracht tot iets wat de band kent
+const SIMP = [[/^m(in)?7?\(?[b♭-]5\)?$/, 'm7b5'], [/^(maj|M|Δ)(9|11|13).*$/, 'maj9'], [/^(maj|M|Δ)7.+$/, 'maj7'], [/^m(in)?\(?(maj|M|Δ)7?\)?$/, 'min'], [/^m(in)?(11|13)$/, 'm9'], [/^m(in)?(7|9).+$/, 'm7'], [/^m(in)?add\d+$/, 'min'], [/^(7|9|11|13)sus[24]?$/, 'sus4'], [/^(11|13)$/, '9'], [/^(aug7|\+7|7\+)$/, 'aug'], [/^7.*(5|9|11|13)\)?$/, '7'], [/^5$/, 'maj'], [/^6\/?9$/, '6'], [/^2$/, 'add9'], [/^(add)?(4|11)$/, 'maj'], [/^add2$/, 'add9']];
+const readCh = (raw, strict) => { const t = raw.trim().replace(/[,;]+$/, '').replace(/^\((.*)\)$/, '$1'); if (strict && !/^[A-G]/.test(t)) return null; const x = t.replace(/^([A-G])es(?!us)/i, '$1b').replace(/^([A-G])is/i, '$1#').replace(/^([EA])s(?!us)/i, '$1b'), a = QC.parse(x); if (a) return { ch: a };
+  const m = /^([A-Ga-g][#♯b♭]?)(.+?)(\/[A-G][#♯b♭]?)?$/.exec(x), r = m && SIMP.find(y => y[0].test(m[2])), c = r && QC.parse(m[1] + (r[1] === 'maj' ? '' : r[1])); return c ? { ch: c, was: t } : null; };
+const fromText = () => { const r = readCh(U.txt.value.replace(/\s/g, '')); if (!r) { U.terr.textContent = 'Dat akkoord ken ik niet. Probeer iets als F#m7, Bb of Csus4.'; return; } U.terr.textContent = r.was ? `Vereenvoudigd tot ${H(r.ch.name)}.` : ''; putCh(r.ch); };
+const readSong = txt => { // heel liedje: | is een maatstreep, spaties verdelen de maat, % herhaalt, . houdt aan, [Refrein] begint een deel
+  const bars = [], bad = new Set(), simp = new Set(); let skip = 0, over = 0, h = '', rep = 0; const three = ST[S.style].n / ST[S.style].beat === 3;
+  const addBar = toks => { if (toks.length === 1 && /^[%𝄎]$/.test(toks[0])) { if (bars.length) bars.push({ h, c: bars.at(-1).c.map(x => ({ ...x })) }); h = ''; return; }
+    const c = []; for (const t of toks) { if (/^[.\/%\-\u2013]+$/.test(t)) { if (c.length) c.at(-1).w += t.length; continue; } const r = readCh(t); if (!r) { bad.add(t); if (c.length) c.at(-1).w++; continue; } if (r.was) simp.add(`${t} werd ${H(r.ch.name)}`); c.push({ ch: r.ch, w: 1 }); }
+    if (!c.length) return; if (c.length > 4) { over++; c.length = 4; } if (c.length === 3 && !three && c.every(x => x.w === 1)) c[0].w = 2; const sum = c.reduce((a, x) => a + x.w, 0); bars.push({ h, c: c.map(x => ({ ch: x.ch, d: x.w / sum })) }); h = ''; };
+  const again = (from, n) => { const part = bars.slice(from); for (let k = 1; k < Math.min(n, 9); k++) bars.push(...part.map(b => ({ h: '', c: b.c.map(x => ({ ...x })) }))); };
+  for (let ln of txt.split(/\r?\n/)) { ln = ln.trim(); if (!ln) continue; let m = /^\[([^\]]+)\]\s*(.*)$/.exec(ln) || /^([^|:]{2,30}):(?!\|)\s*(.*)$/.exec(ln); if (m) { h = m[1].trim().slice(0, 30); rep = bars.length; ln = m[2]; if (!ln) continue; }
+    const from = bars.length; let times = 0; if (!ln.includes(':|')) ln = ln.replace(/\s+\(?(?:x\s?(\d)|(\d)\s?x)\)?$/i, (_, a, b) => { times = +(a || b); return ''; });
+    if (ln.includes('|')) { for (const p of ln.replace(/\|\|/g, '|').split(/(\|:|:\|(?:\s*\(?x?\s?\d+\s?x?\)?)?|\|)/i)) { const v = p.trim(); if (!v || v === '|') continue; if (v === '|:') rep = bars.length; else if (v.startsWith(':|')) { again(rep, +(/\d+/.exec(v)?.[0] || 2)); rep = bars.length; } else addBar(v.split(/\s+/)); } }
+    else { const t = ln.split(/\s+/); if (t.every(x => /^[%.\-]$/.test(x) || readCh(x, true)) && t.some(x => readCh(x, true))) for (const x of t) addBar([/^[.\-]$/.test(x) ? '%' : x]); else { skip++; continue; } }
+    if (times > 1) again(from, times); }
+  return { bars, bad: [...bad], simp: [...simp], skip, over }; };
+const guessKey = cs => { // weegt hoe goed de akkoorden passen; eerste en laatste akkoord tellen extra
+  const sum = cs.reduce((a, x) => a + x.d, 0); let best = null, bs = -1e9; for (const mode of ['maj', 'min']) for (let i = 0; i < 12; i++) { const di = QC.diatonic(i, mode), t = di[0], sc = di.map(x => x.rootPc); let v = 0;
+    for (const { ch, d } of cs) { const q = TRI[ch.q] || ch.q; v += d * (di.some(y => y.rootPc === ch.rootPc && (y.q === q || q.startsWith('sus'))) ? 1 : mode === 'min' && ch.rootPc === di[4].rootPc && q === 'maj' ? .95 : sc.includes(ch.rootPc) ? .2 : -.5); }
+    for (const e of [cs[0], cs.at(-1)]) if (e.ch.rootPc === t.rootPc && (TRI[e.ch.q] || e.ch.q) === t.q) v += .5 + sum * .06; if (v > bs) { bs = v; best = [i, mode]; } } return best; };
+const setSong = (bars, key) => { snap([QC.state.key, QC.state.mode]); const k = { key: key[0], mode: 'maj' }; S.prog = flat(bars.map(b => ({ h: b.h, c: b.c.map(x => ({ ...rel(x.ch, k, true), d: x.d })) }))); S.mode = 'maj'; S.preset = ''; QC.setKey(...key); save(); render(); }; // akkoorden blijven klinken zoals ze zijn, alleen de toonsoort eromheen verandert
+const absBars = () => toBars(S.prog).map(b => ({ h: b.h, c: b.c.map(x => ({ ch: abs(x), d: x.d })) }));
+const barText = b => { const n = b.c.map(x => H(abs(x).name)); if (new Set(b.c.map(x => x.d.toFixed(3))).size < 2 && n.length !== 3) return n.join(' '); const u = Math.min(...b.c.map(x => x.d)); return b.c.map((x, i) => n[i] + ' .'.repeat(Math.max(0, Math.round(x.d / u) - 1))).join(' '); };
+const songText = () => { const out = []; let row = []; const end = () => { if (row.length) out.push('| ' + row.join(' | ') + ' |'); row = []; }; for (const b of toBars(S.prog)) { if (b.h) { end(); out.push(`[${b.h}]`); } row.push(barText(b)); if (row.length === 4) end(); } end(); return out.join('\n'); };
+const asText = () => { const st = ST[S.style]; return `${PR.find(p => p.id === S.preset)?.naam || S.name || 'Eigen schema'}\n${QC.keyName()}, ${st.naam}, ${st.meter}, ${S.bpm} bpm\n\n${songText()}`; };
+const onBars = (f, name = S.name) => { const bs = toBars(S.prog), w = where(bs, sel), b = f(bs, w); if (b == null) return; sel = bs.slice(0, b).reduce((a, x) => a + x.c.length, 0); setProg(flat(bs), { name }); };
+const go = i => { sel = i; U.terr.textContent = ''; edit(); strip(); if (!run) idle(); };
 const DO = {
   play: () => run ? stop() : start(), tap: () => { const t = performance.now(); if (taps.length && t - taps.at(-1) > 2000) taps = []; taps.push(t); taps = taps.slice(-6); if (taps.length > 1) setBpm(60000 * (taps.length - 1) / (taps.at(-1) - taps[0])); else say('Blijf tikken in de maat.'); },
   min: () => setBpm(S.bpm - 1), plus: () => setBpm(S.bpm + 1), full: () => full(!U.disp.classList.contains('full')), rnd: surprise,
-  undo: () => { const u = undo.pop(); if (!u) return; const m = JSON.parse(u); [S.prog, S.per, S.preset, S.name, S.mode] = m; syncMode(); sel = Math.min(sel, S.prog.length - 1); save(); render(); },
+  undo: () => { const u = undo.pop(); if (!u) return; const m = JSON.parse(u); if (m[4] !== S.src) flip(); [S.prog, S.preset, S.name, S.mode, , S.loop] = m; if (m[6]) QC.setKey(...m[6]); syncMode(); sel = Math.min(sel, S.prog.length - 1); save(); render(); },
   copy: () => { const t = asText(), no = () => { U.copy.hidden = false; U.copy.value = t; U.copy.focus(); U.copy.select(); say('Kopiëren mocht niet van de browser. De tekst staat hieronder klaar.'); }; try { navigator.clipboard.writeText(t).then(() => say('Schema gekopieerd.'), no); } catch { no(); } },
-  rec: () => setRec(!rec), done: () => { sel = -1; setRec(false); edit(); mark(curIdx); }, set: fromText,
-  left: () => move(-1), right: () => move(1), dup: () => { const p = [...S.prog]; p.splice(sel + 1, 0, { ...p[sel] }); sel++; setProg(p); }, add: () => { const p = [...S.prog], m = QC.state.mode; p.splice(sel + 1, 0, roman(m === 'maj' ? 'I' : 'i', m)[0]); sel++; setProg(p); }, del: () => { if (S.prog.length > 1) setProg(S.prog.filter((_, i) => i !== sel)); },
-  msave: () => { const naam = U.mname.value.trim().slice(0, 40) || `Schema ${mine.length + 1}`, x = { naam, mode: QC.state.mode, prog: S.prog, per: S.per, style: S.style, bpm: S.bpm, sw: S.sw }, i = mine.findIndex(y => y.naam === naam); if (i >= 0) mine[i] = x; else mine.push(x); QC.save('band-schemas', mine); mineUI(); U.mine.value = i >= 0 ? i : mine.length - 1; U.mname.value = ''; say(`"${naam}" is ${i >= 0 ? 'overschreven' : 'bewaard'}.`); },
-  mload: () => { const x = mine[+U.mine.value]; if (!x) return; sel = -1; setRec(false); setProg(toMode(x.prog, x.mode, QC.state.mode), { name: x.naam, per: [.5, 1, 2].includes(x.per) ? x.per : 1 }); if (ST[x.style]) S.style = x.style; S.sw = x.sw ?? ST[S.style].sw * 100; setBpm(x.bpm || S.bpm); styleUI(); save(); restart(); },
+  rec: () => setRec(!rec), done: () => { sel = -1; setRec(false); edit(); strip(); }, set: fromText,
+  prev: () => sel > 0 && go(sel - 1), nextc: () => { if (sel < S.prog.length - 1) return go(sel + 1); if (S.prog.length < MAX) onBars((bs, w) => { bs.push({ c: [{ ...bs[w.b].c.at(-1), d: 1 }] }); return bs.length - 1; }); }, from: () => { const T = where(toBars(S.prog), sel).b; stop(); const L = line(ST[S.style]); if (T < L.off || T >= L.off + L.bars) { S.loop = -1; strip(); start(T); } else start(T - L.off); },
+  left: () => move(-1), right: () => move(1), dup: () => onBars((bs, { b }) => { bs.splice(b + 1, 0, { c: bs[b].c }); return b + 1; }), add: () => onBars((bs, { b }) => { bs.splice(b + 1, 0, { c: [{ ...rel(QC.diatonic()[0], km(QC.state)), d: 1 }] }); return b + 1; }),
+  del: () => onBars((bs, { b }) => { if (bs.length < 2) return null; const [x] = bs.splice(b, 1); if (x.h && bs[b] && !bs[b].h) bs[b].h = x.h; return Math.min(b, bs.length - 1); }),
+  read: () => { const r = readSong(U.song.value); if (!r.bars.length) { U.smsg.textContent = 'Ik vond geen akkoorden. Schrijf bijvoorbeeld | G | D | Em C | G |.'; return; } let n = 0; const total = r.bars.length; r.bars = r.bars.filter(b => (n += b.c.length) <= MAX);
+    const key = guessKey(r.bars.flatMap(b => b.c)); sel = -1; setRec(false); S.loop = -1; setSong(r.bars, key); restart(); const nb = r.bars.length;
+    U.smsg.textContent = [`${nb} ${nb === 1 ? 'maat' : 'maten'} overgenomen. Dit lijkt ${QC.keyName()}; klopt dat niet, kies dan hieronder een andere toonsoort.`, r.bad.length && `Niet herkend en overgeslagen: ${r.bad.slice(0, 8).join(', ')}.`, r.simp.length && `Vereenvoudigd: ${r.simp.slice(0, 6).join(', ')}.`, r.over && `In ${r.over} ${r.over === 1 ? 'maat' : 'maten'} stonden meer dan vier akkoorden; de eerste vier zijn gebruikt.`, r.skip && `${r.skip} ${r.skip === 1 ? 'regel' : 'regels'} zonder akkoorden overgeslagen.`, nb < total && `Het liedje was te lang: ${total - nb} maten vielen af.`].filter(Boolean).join(' '); },
+  fill: () => { U.song.value = songText(); U.smsg.textContent = 'Pas de tekst aan en kies Zet om.'; },
+  msave: () => { const naam = U.mname.value.trim().slice(0, 40) || `Schema ${mine.length + 1}`, x = { naam, src: S.src, key: [QC.state.key, QC.state.mode], mode: S.mode, prog: S.prog, style: S.style, bpm: S.bpm, sw: S.sw }, i = mine.findIndex(y => y.naam === naam); if (i >= 0) mine[i] = x; else mine.push(x); QC.save('band-schemas', mine); mineUI(); U.mine.value = i >= 0 ? i : mine.length - 1; U.mname.value = ''; say(`"${naam}" is ${i >= 0 ? 'overschreven' : 'bewaard'}.`); },
+  mload: () => { const x = mine[+U.mine.value]; if (!x) return; sel = -1; setRec(false); const so = x.src === 'song'; if (so !== isSong()) flip(); if (so && x.key) { setProg(x.prog, { name: x.naam, loop: -1 }); QC.setKey(...x.key); } else setProg(toMode(x.prog, x.mode, km(QC.state).mode), { name: x.naam, loop: -1 }); if (ST[x.style]) S.style = x.style; S.sw = x.sw ?? ST[S.style].sw * 100; setBpm(x.bpm || S.bpm); styleUI(); save(); restart(); },
   mdel: () => { const x = mine.splice(+U.mine.value, 1)[0]; QC.save('band-schemas', mine); mineUI(); if (x) say(`"${x.naam}" is weg.`); }, seed: () => { S.seed = rnd() * 1e6 | 0; S.mix.m.m = false; U.mix.querySelector('[data-mute=m]').setAttribute('aria-pressed', false); save(); say('Nieuwe melodie, elke ronde dezelfde zodat je kunt meedoen.'); }
 };
-const move = d => { const p = [...S.prog], j = sel + d; if (j < 0 || j >= p.length) return; [p[sel], p[j]] = [p[j], p[sel]]; sel = j; setProg(p); };
+const move = d => onBars((bs, { b }) => { const j = b + d; if (j < 0 || j >= bs.length) return null; [bs[b].c, bs[j].c] = [bs[j].c, bs[b].c]; return j; }); // de namen van de delen blijven op hun plek
 const full = on => { U.disp.classList.toggle('full', on); const b = U.el('full'); b.textContent = on ? 'Klein' : 'Groot'; b.focus(); };
 const opt = (o, v) => o.map(([k, n]) => `<option value="${k}"${String(k) === String(v) ? ' selected' : ''}>${n}</option>`).join('');
 
@@ -274,8 +332,12 @@ const mount = root => { el = root; const ins = A().instruments || [];
 #bd-disp.full{position:fixed;inset:0;z-index:50;border-radius:0;align-content:space-between;padding:max(16px,3vh) 4vw}.full#bd-disp [data-do=play]{display:block}
 .full #bd-cur{font-size:min(56vh,calc(62cqi / var(--n,2)));height:min(56vh,46cqi)}.full #bd-tones{font-size:min(9vh,8cqi)}.full #bd-next{font-size:min(20vh,calc((34cqi - 28px) / var(--n,2)))}.full #bd-dots i{height:5vh}.full .bd-top{font-size:20px!important}
 .bd-tr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;align-items:center}.bd-play{font:900 34px/1 var(--disp)!important;min-width:124px;min-height:84px!important}.bd-play.stop{background:var(--ink)!important;border-color:var(--ink)!important;color:var(--panel)!important}
-#bd-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.bd-ch{border:0;border-radius:6px;min-height:66px;padding:6px 2px;cursor:pointer;display:grid;justify-items:center;align-content:center;overflow:hidden;box-shadow:inset 0 0 0 0 var(--ink)}
-.bd-ch small{font-size:14px;font-weight:600;line-height:1.2}.bd-ch b{font:900 27px/1.1 var(--disp);white-space:nowrap}.bd-ch b.s{font-size:20px}.bd-ch.now{outline:4px solid var(--ink);outline-offset:1px}.bd-ch[aria-pressed=true]{box-shadow:inset 0 0 0 4px var(--panel),0 0 0 2px var(--ink)}
+#bd-sheet{container-type:inline-size;max-height:470px;overflow-y:auto;position:relative;padding:3px}#bd-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));row-gap:12px}#bd-strip h4{grid-column:1/-1;margin:6px 0 -6px;font:900 22px/1.1 var(--disp)}@container (max-width:520px){#bd-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bd-bar{border-right:3px solid var(--ink);padding:0 5px;display:grid;gap:3px}.bd-bar{box-shadow:-3px 0 0 var(--ink)}.bd-no{font-size:13px;line-height:1;color:var(--mut);font-weight:600}.bd-bar.cur{background:var(--soft)}.bd-bar.cur .bd-no{color:var(--ink)}.bd-bar>div{display:flex;gap:3px}
+.bd-ch{container-type:inline-size;border:0;border-radius:6px;min-height:76px;padding:5px 1px;cursor:pointer;display:grid;justify-items:center;align-content:center;overflow:hidden}
+.bd-ch small{font-size:14px;font-weight:600;line-height:1.2}.bd-ch b{font:900 min(28px,calc((100cqi - 4px) / var(--n,2)))/1.15 var(--disp);white-space:nowrap}.bd-ch i{font-style:normal;font-size:15px;line-height:.8;letter-spacing:1px;height:12px}.bd-ch.now{outline:4px solid var(--ink);outline-offset:-1px;z-index:1}.bd-ch[aria-pressed=true]{box-shadow:inset 0 0 0 4px var(--panel),0 0 0 2px var(--ink)}
+#bd-src{display:grid;grid-template-columns:1fr 1fr;gap:6px}#bd-pat{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:6px}#bd-pat .btn{display:flex;gap:3px;padding:6px}#bd-pat i{font-style:normal;font-size:14px;background:var(--soft);color:var(--ink);border-radius:3px;line-height:28px}#bd-pat [aria-pressed=true] i{background:var(--red);color:var(--onred)}
+#bd-root{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}#bd-qs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#bd-root .btn,#bd-qs .btn{padding:4px 1px;font-size:16px}#bd-edit h4{margin:0 0 6px;font-size:15px}#bd-song{font:16px/1.6 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
 #bd-dia{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:6px}#bd-dia .btn{padding:4px 2px;display:grid;justify-items:center;font-size:17px}#bd-dia small{font-size:13px;font-weight:500}
 .bd-mx{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:10px;align-items:center;font-weight:600}.bd-mx.quiet{opacity:.5}.bd-mx .btn{padding:8px 12px}
 .bd-h{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}#bd details{border-top:2px solid var(--line);padding-top:4px}#bd summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font:900 24px/1 var(--disp)}#bd summary::before{content:'+';width:24px}#bd details[open] summary::before{content:'\u2212'}
@@ -287,14 +349,23 @@ const mount = root => { el = root; const ins = A().instruments || [];
 <div class="bd-main"><div id="bd-cur"></div><div id="bd-nextb"><div><span>Straks</span><span id="bd-left"></span></div><span id="bd-next"></span></div></div>
 <div class="bd-top"><span id="bd-tones"></span><span id="bd-mel"></span></div><div id="bd-dots" aria-hidden="true"></div></div>
 <label>Stijl<select id="bd-style">${opt(Object.values(ST).map(s => [s.id, `${s.naam} (${s.meter})`]))}</select><span class="mut" id="bd-sinfo" style="font-weight:400"></span></label>
-<div class="stackv" style="gap:10px"><div class="bd-h"><h3>Schema</h3><div class="row"><button class="btn" data-do="rnd">Verras me</button><button class="btn" data-do="undo">Ongedaan maken</button></div></div>
-<label>Kies een schema<select id="bd-preset"><option value="">Eigen schema</option>${opt(PR.map(p => [p.id, p.naam]))}</select><span class="mut" id="bd-pinfo" style="font-weight:400"></span></label>
-<div id="bd-strip"></div><p class="mut" id="bd-hint" style="margin:0">Tik een akkoord aan om het te wijzigen.</p>
-<div id="bd-edit" class="box stackv" hidden><div class="bd-h"><b id="bd-et"></b><button class="btn" data-do="done">Sluiten</button></div><div id="bd-dia"></div>
-<div class="row"><button class="btn" data-do="rec" aria-pressed="false">Neem op van cirkel</button></div><p class="mut" id="bd-rech" style="margin:0" hidden>Tik akkoorden op de cirkel. Elk tikje vult een vak en schuift door, aan het eind groeit het schema mee.</p>
-<div class="grid"><label>Soort<select id="bd-q">${opt(Object.keys(QC.CH).map(q => [q, QN[q] || q]))}</select></label><label>Of typ het zelf<span class="row" style="flex-wrap:nowrap"><input type="text" id="bd-txt" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="12"><button class="btn" data-do="set">Zet</button></span></label></div><span class="err" id="bd-terr" role="status"></span>
-<div class="row"><button class="btn" data-do="left">Naar links</button><button class="btn" data-do="right">Naar rechts</button><button class="btn" data-do="add">Toevoegen</button><button class="btn" data-do="dup">Dupliceren</button><button class="btn" data-do="del">Verwijderen</button></div></div>
-<div class="grid"><label>Lengte per akkoord<select id="bd-per">${opt([[.5, 'Halve maat'], [1, 'Een maat'], [2, 'Twee maten']])}</select></label><label>Kleur<select id="bd-cx">${opt([['zo', 'Zoals genoteerd'], ['drie', 'Drieklank'], ['zeven', 'Septiem'], ['rijk', 'Rijk']], S.cx)}</select></label></div><p class="mut" id="bd-msg" role="status"></p></div>
+<div class="stackv" style="gap:12px"><div class="bd-h"><h3>Schema</h3><div class="row"><button class="btn" data-do="rnd">Verras me</button><button class="btn" data-do="undo">Ongedaan maken</button></div></div>
+<div id="bd-src" role="group" aria-label="Soort schema"><button class="btn" data-src="std">Kant-en-klaar</button><button class="btn" data-src="song">Mijn liedje</button></div>
+<label id="bd-std">Kies een schema<select id="bd-preset"><option value="">Eigen schema</option>${opt(PR.map(p => [p.id, p.naam]))}</select><span class="mut" id="bd-pinfo" style="font-weight:400"></span></label>
+<div id="bd-songw" class="stackv" style="gap:10px" hidden><label for="bd-song">Typ of plak de akkoorden van je liedje<textarea id="bd-song" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="[Couplet]&#10;| G | D | Em C | G |&#10;[Refrein]&#10;| C . . D | G | % | D |"></textarea></label>
+<div class="row"><button class="btn pri" data-do="read">Zet om</button><button class="btn" data-do="fill">Huidige akkoorden als tekst</button></div><p class="mut" id="bd-smsg" role="status" style="margin:0">Een streep is een maatstreep. Twee akkoorden tussen strepen delen de maat, een punt houdt het akkoord een tel aan, % herhaalt de vorige maat. Of tik hieronder de maten zelf in.</p>
+<label>Toonsoort van het liedje<select id="bd-skey">${['maj', 'min'].flatMap(m => QC.KEYS.map(k => `<option value="${k.i}-${m}">${QC.keyName(k.i, m)}</option>`)).join('')}</select><span class="mut" style="font-weight:400">Hier kiezen verandert de akkoorden niet. Draaien aan de cirkel transponeert het hele liedje.</span></label></div>
+<div class="bd-h"><b id="bd-cnt"></b><label id="bd-loopw" class="inl" style="font-size:14px;min-height:0">Speel<select id="bd-loop" style="width:auto"></select></label></div>
+<div id="bd-sheet"><div id="bd-strip"></div></div><p class="mut" id="bd-hint" style="margin:0">Tik een akkoord aan om de maat te wijzigen. De breedte en de stippen laten zien hoeveel tellen het duurt.</p>
+<div id="bd-edit" class="box stackv" hidden><div class="bd-h"><b id="bd-et"></b><button class="btn" data-do="done">Sluiten</button></div>
+<div><h4>Verdeling van deze maat, in tellen</h4><div id="bd-pat"></div></div>
+<div><h4>Past in de toonsoort</h4><div id="bd-dia"></div></div>
+<div><h4>Vrije keuze: grondtoon en soort</h4><div class="stackv" style="gap:8px"><div id="bd-root"></div><div id="bd-qs">${[['maj', 'groot'], ['min', 'm'], ['7', '7'], ['m7', 'm7'], ['maj7', 'maj7'], ['sus4', 'sus4'], ['dim', 'dim'], ['6', '6']].map(([q, n]) => `<button class="btn" data-q="${q}">${n}</button>`).join('')}</div></div></div>
+<div class="grid"><label>Alle soorten<select id="bd-q">${opt(Object.keys(QC.CH).map(q => [q, QN[q] || q]))}</select></label><label>Of typ het zelf<span class="row" style="flex-wrap:nowrap"><input type="text" id="bd-txt" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="12"><button class="btn" data-do="set">Zet</button></span></label></div><span class="err" id="bd-terr" role="status"></span>
+<div class="row"><button class="btn" data-do="prev">Vorige</button><button class="btn pri" data-do="nextc">Volgende</button><button class="btn" data-do="from">Speel vanaf hier</button><button class="btn" data-do="rec" aria-pressed="false">Neem op van cirkel</button></div><p class="mut" id="bd-rech" style="margin:0" hidden>Tik akkoorden op de cirkel. Elk tikje vult een vak en schuift door, aan het eind groeit het schema mee.</p>
+<div class="row"><button class="btn" data-do="add">Maat toevoegen</button><button class="btn" data-do="dup">Maat dupliceren</button><button class="btn" data-do="left">Maat naar links</button><button class="btn" data-do="right">Maat naar rechts</button><button class="btn" data-do="del">Maat verwijderen</button></div>
+<label>Hier begint een deel, bijvoorbeeld Refrein<input type="text" id="bd-sec" maxlength="30" autocomplete="off" placeholder="Leeg laten als dat niet zo is"></label></div>
+<label id="bd-cxw">Kleur<select id="bd-cx">${opt([['zo', 'Zoals genoteerd'], ['drie', 'Drieklank'], ['zeven', 'Septiem'], ['rijk', 'Rijk']], S.cx)}</select></label><p class="mut" id="bd-msg" role="status"></p></div>
 <div><h3 style="margin-bottom:6px">Mixer</h3><div id="bd-mix" class="stackv" style="gap:4px">${CHN.map(([k, n]) => `<div class="bd-mx" data-ch="${k}"><span>${n}</span><input type="range" min="0" max="100" value="${S.mix[k].v}" data-vol="${k}" aria-label="Volume ${n.toLowerCase()}"><button class="btn" data-mute="${k}" aria-pressed="${S.mix[k].m}" aria-label="${n} dempen">Demp</button></div>`).join('')}</div></div>
 <details><summary>Oefenen en verfijnen</summary><div class="stackv"><div class="grid">
 <label>Aftellen<select data-set="count">${opt([[0, 'Niet'], [1, 'Een maat'], [2, 'Twee maten']], S.count)}</select></label>
@@ -310,12 +381,15 @@ const mount = root => { el = root; const ins = A().instruments || [];
 <label>Bewaarde schema's<select id="bd-mine"></select></label><div class="row"><button class="btn" data-do="mload">Laad</button><button class="btn" data-do="mdel">Verwijder</button><button class="btn" data-do="copy">Kopieer als tekst</button></div><textarea id="bd-copy" rows="6" aria-label="Schema als tekst" readonly hidden></textarea></div></details></div>`;
   for (const e of el.querySelectorAll('[id^=bd-]')) U[e.id.slice(3)] = e; U.el = k => el.querySelector(`[data-do=${k}]`);
   el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-    if (d.do) DO[d.do](); else if (d.i) { const i = +d.i; if (sel === i && !rec) sel = -1; else { sel = i; hear(abs(S.prog[i])); } U.terr.textContent = ''; edit(); mark(curIdx); if (!run) idle(); }
-    else if (d.dia) put(rel(QC.diatonic()[+d.dia], QC.state)); else if (d.mute) { const m = S.mix[d.mute]; m.m = !m.m; b.setAttribute('aria-pressed', m.m); if (d.mute === 'm') U.mel.textContent = ''; save(); } });
+    if (d.do) DO[d.do](); else if (d.i) { const i = +d.i; if (sel === i && !rec) sel = -1; else { sel = i; hear(abs(S.prog[i])); } go(sel); }
+    else if (d.src) { if ((d.src === 'song') !== isSong()) { setRec(false); sel = -1; flip(); syncMode(); save(); render(); restart(); } }
+    else if (d.pat) onBars((bs, w) => { const p = PAT[ST[S.style].n / ST[S.style].beat][+d.pat], c = bs[w.b].c, sum = p.reduce((a, x) => a + x, 0); bs[w.b].c = p.map((x, i) => ({ ...(c[i] || c.at(-1)), d: x / sum })); return w.b; })
+    else if (d.root) putCh(QC.chord(QC.nameOf(+d.root), abs(S.prog[sel]).q)); else if (d.q) putCh(QC.chord(abs(S.prog[sel]).root, d.q));
+    else if (d.dia) put(rel(QC.diatonic()[+d.dia], km(QC.state))); else if (d.mute) { const m = S.mix[d.mute]; m.m = !m.m; b.setAttribute('aria-pressed', m.m); if (d.mute === 'm') U.mel.textContent = ''; save(); } });
   el.addEventListener('input', e => { const x = e.target, d = x.dataset; if (x === U.bpm) setBpm(+x.value); else if (d.vol) { S.mix[d.vol].v = +x.value; save(); } else if (x === U.sw) { S.sw = +x.value; save(); } else if (x === U.human) { S.human = +x.value; save(); } });
   el.addEventListener('change', e => { const x = e.target, d = x.dataset;
     if (x === U.style) { S.style = x.value; S.sw = ST[S.style].sw * 100; if (!S.hold) setBpm(ST[S.style].bpm); styleUI(); save(); } else if (x === U.preset) { if (x.value) loadPreset(x.value); else { S.preset = ''; S.name = ''; save(); render(); } }
-    else if (x === U.per) { snap(); S.per = +x.value; save(); render(); } else if (x === U.cx) { S.cx = x.value; save(); render(); } else if (x === U.q) put({ ...S.prog[sel], q: x.value, f: 1 });
+    else if (x === U.skey) { const [i, m] = x.value.split('-'); setSong(absBars(), [+i, m]); } else if (x === U.loop) { S.loop = +x.value; save(); restart(); } else if (x === U.sec) onBars((bs, w) => { bs[w.b].h = x.value.trim(); return w.b; }); else if (x === U.cx) { S.cx = x.value; save(); render(); } else if (x === U.q) putCh(QC.chord(abs(S.prog[sel]).root, x.value));
     else if (d.set) { S[d.set] = ['who', 'instC', 'instM'].includes(d.set) ? x.value : +x.value; save(); } else if (d.chk) { S[d.chk] = x.checked; save(); } });
   U.txt.addEventListener('keydown', e => { if (e.key === 'Enter') fromText(); }); U.mname.addEventListener('keydown', e => { if (e.key === 'Enter') DO.msave(); });
   // capture loslaten voordat een andere tab of functie de cirkel krijgt
@@ -323,6 +397,6 @@ const mount = root => { el = root; const ins = A().instruments || [];
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { setRec(false); if (U.disp.classList.contains('full')) full(false); } });
   QC.on('state', () => { syncMode(); render(); }); syncMode(); mineUI(); styleUI(); render(); };
 
-QC.band = { mount, start, stop, get playing() { return !!run; }, get chords() { return S.prog.map(it => abs(it)); },
-  setChords(list) { const p = (list || []).filter(c => c && QC.CH[c.q] && QC.pc(c.root) != null).map(c => rel(QC.chord(c.root, c.q), QC.state, true, true)); if (!p.length) return; sel = -1; setRec(false); S.name = ''; setProg(p, { name: 'Geladen schema' }); restart(); } };
+QC.band = { mount, start: () => start(), stop, get playing() { return !!run; }, get chords() { return S.prog.map(it => abs(it)); },
+  setChords(list) { if (isSong()) flip(); const p = (list || []).filter(c => c && QC.CH[c.q] && QC.pc(c.root) != null).map(c => ({ ...rel(QC.chord(c.root, c.q), QC.state, true, true), d: 1 })); if (!p.length) return; sel = -1; setRec(false); S.name = ''; setProg(p, { name: 'Geladen schema', loop: -1 }); restart(); } };
 }

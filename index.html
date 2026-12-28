@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8">
 <title>De Kwintendraaier</title>
-<meta name="claude:search" content="Een interactieve kwintencirkel in het Nederlands, vormgegeven als een kleurige langspeelplaat op een geel veld. Je tikt toonsoorten en akkoorden aan, hoort ze klinken, laat een begeleidingsband meespelen in elke toonsoort en opent tientallen speelse hulpjes, spelletjes en oefeningen. Ook bekend als circle of fifths, akkoordenwiel of backing track-maker.">
+<meta name="claude:search" content="Een interactieve kwintencirkel in het Nederlands, vormgegeven als een kleurige langspeelplaat op een geel veld. Je tikt toonsoorten en akkoorden aan, hoort ze klinken, typt de akkoorden van een eigen liedje in, laat een band meespelen in elke toonsoort, leest een uitleg die op de cirkel meekijkt en opent tientallen speelse hulpjes, spelletjes en oefeningen. Ook bekend als circle of fifths, akkoordenwiel of backing track-maker.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/big-shoulders-display@6.0.0/latin-900.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/instrument-sans@6.0.0/latin-400.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/instrument-sans@6.0.0/latin-600.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/instrument-sans@6.0.0/latin-700.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-music@6.0.0/400.css">
 <style>
@@ -46,7 +46,7 @@ main{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:28px;
 <header><h1>De Kwintendraaier</h1><div id="bar"></div></header>
 <main>
 <section id="stage" aria-label="Kwintencirkel"><svg id="wheel" viewBox="-512 -512 1024 1024" role="group" aria-label="Kwintencirkel met majeur, mineur en verminderde akkoorden"></svg><div class="row" id="turn" style="justify-content:center"></div></section>
-<section id="side"><div id="tabs" role="tablist"></div><div id="p-toon" role="tabpanel"></div><div id="p-band" role="tabpanel" hidden></div><div id="p-klank" role="tabpanel" hidden></div><div id="p-fn" role="tabpanel" hidden></div></section>
+<section id="side"><div id="tabs" role="tablist"></div><div id="p-toon" role="tabpanel"></div><div id="p-band" role="tabpanel" hidden></div><div id="p-klank" role="tabpanel" hidden></div><div id="p-fn" role="tabpanel" hidden></div><div id="p-uitleg" role="region" aria-label="Uitleg" hidden></div></section>
 </main>
-<script src="core.js"></script><script src="audio.js"></script><script src="band.js"></script><script src="fn-a.js"></script><script src="fn-b.js"></script><script src="main.js"></script>
+<script src="core.js"></script><script src="audio.js"></script><script src="band.js"></script><script src="fn-a.js"></script><script src="fn-b.js"></script><script src="uitleg.js"></script><script src="main.js"></script>
 </body></html>

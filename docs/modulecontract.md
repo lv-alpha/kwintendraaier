@@ -15,3 +15,9 @@ mount(el) (tab "Begeleiding"), start(), stop(), playing (getter), chords (huidig
 ## QC.playChord(ch,{t,dur,vel}) speelt akkoordobject met stemvoering en laat segment oplichten (alleen beschikbaar na main.js, dus gebruik binnen open())
 ## QC.fn({id,naam,groep,kort,open(el){...; return cleanup}})
 el is een lege .stackv onder een al getoonde titel en korte zin (herhaal die niet). Tikken op de cirkel overnemen: QC.wheel.capture(fn). cleanup moet alle timers, rAF, listeners (QC.on geeft een off-functie) en eigen audionodes stoppen; main roept daarna audio.stopAll() en wheel.reset() aan. Elke functie: zinvolle beginstand meteen zichtbaar, gebruikt de cirkel zichtbaar, klinkt, en is muziektheoretisch correct.
+
+## Schema's in QC.band
+Een schema is een rij akkoorden {s, l, q, d, h}: s halve tonen en l letterstappen vanaf de grondtoon, q de soort, d het deel van de maat (per maat samen 1), h de naam van het deel dat daar begint. Een liedje (S.src 'song') staat altijd ten opzichte van de majeurtoon van de positie op de cirkel. setChords() geeft elk akkoord een hele maat en vult altijd de kant-en-klare werkplek, nooit het liedje.
+
+## QC.uitleg (uitleg.js)
+mount(el), hide(). QC.showTab('uitleg') opent de uitleg.
